@@ -1,0 +1,20 @@
+import {HEROES,SKILLS,MONSTERS,createGame,step,combatBonus,monsterLoot,monsterCards,createSimulationJob} from './engine.js';
+import assert from 'node:assert/strict';
+assert.equal(HEROES.length,10); assert.equal(SKILLS.length,20); assert.equal(MONSTERS.length,8);
+for(const h of HEROES) {assert.equal(h.skills.length,2); for(const s of h.skills) assert.ok(SKILLS.find(k=>k.id===s));}
+for(const m of MONSTERS)assert.ok(monsterCards(4).some(c=>c.difficulty===m.difficulty));
+const mk=id=>createGame([{hero:id,name:'Test',bot:false},{hero:id==='doran'?'lyra':'doran',bot:true}],42);
+const path=(g,t)=>{g.map['1,0']={type:'room',doors:[1,4],drawn:true,item:'empty',...t};return g.players[0]};
+const win=()=>.99, lose=()=>0;
+let g=mk('kael'),p=path(g,{type:'straight'});
+assert.equal(p.name,'Kael');step(g,'1,0',lose);assert.equal(p.energy,4);step(g,'0,0',lose);step(g,'1,0',lose);assert.equal(p.energy,2);
+g=mk('borin');p=path(g,{item:'monster',difficulty:13,monsterId:'minotaur'});p.hp=1;step(g,'1,0',lose);step(g,'resolve',lose);assert.equal(p.hp,1);assert.equal(p.lastStandUsed,true);step(g,'end',lose);step(g,'1,0',lose);step(g,'resolve',lose);assert.equal(p.hp,0);assert.equal(p.respawn,true);
+g=mk('aelin');p=path(g,{type:'fountain'});p.hp=2;assert.equal(combatBonus(p),1);step(g,'1,0',lose);step(g,'heal',lose);assert.equal(p.hp,5);step(g,'end',lose);assert.equal(p.energy,5);
+g=mk('seraphina');p=path(g,{item:'monster',difficulty:13,monsterId:'minotaur'});p.hp=2;assert.equal(combatBonus(p,false,13),1);p.weapon=1;step(g,'1,0',win);step(g,'resolve',win);assert.equal(p.hp,3);
+g=mk('mira');p=path(g,{item:'monster',difficulty:7,monsterId:'bone'});p.hp=2;assert.equal(combatBonus(p,false,7),1);step(g,'1,0',win);let rr=[.99,.99,0];step(g,'resolve',()=>rr.shift());assert.equal(p.hp,2);assert.equal(p.keys,1);
+g=mk('kael');p=path(g,{item:'monster',difficulty:7,monsterId:'bone'});step(g,'1,0',win);rr=[.99,.99,0,.99];step(g,'resolve',()=>rr.shift());assert.equal(p.keys,1);assert.equal(p.keyBoostReady,true);step(g,'end',win);assert.equal(p.energy,5);
+g=mk('thamior');p=g.players[0];assert.equal(combatBonus(p,false,7,true,true),2);assert.equal(combatBonus(p,true,15,true,true),1);
+g=mk('garron');p=path(g,{item:'boss',difficulty:15});p.weapon=3;step(g,'1,0',win);step(g,'resolve',win);assert.equal(g.over,true);assert.equal(p.score,1.5);
+assert.equal(monsterLoot({difficulty:7},4).kind,'key');assert.equal(monsterLoot({difficulty:14},4).bonus,3);
+const job=createSimulationJob(30,4,2026,'balanced');let result=job.snapshot();for(let i=0;i<20&&!result.done;i++)result=job.tick(1000);assert.equal(result.heroes.length,10);assert.ok(result.finished>0);assert.ok(Math.abs(result.heroes.reduce((a,b)=>a+b.wins,0)-result.finished)<1e-8);
+console.log('10 fixed heroes, 20 skills, 8 monsters, new abilities and dragon victory checked;',result.finished,'simulation finishes,',result.unfinished,'still running');

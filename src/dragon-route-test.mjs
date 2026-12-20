@@ -1,0 +1,20 @@
+import {createGame,botAction,dragonRoute,createSimulationJob} from './engine.js';
+import assert from 'node:assert/strict';
+const r=()=>0.5;
+let g=createGame([{hero:'garron',bot:true},{hero:'doran',bot:true}],42), p=g.players[0];
+g.bossPlaced=true;p.weapon=3;p.keys=1;
+for(let x=1;x<=45;x++)g.map[x+',0']={type:x===45?'room':'straight',doors:[1,4],drawn:true,item:x===45?'boss':'empty',difficulty:x===45?15:0};
+g.map['-1,0']={type:'room',doors:[1,4],drawn:true,item:'chest'};
+assert.equal(dragonRoute(g,p),'1,0');
+for(let strategy of ['balanced','careful','bold','random'])assert.equal(botAction(g,r,strategy),'1,0');
+g.map['20,0'].item='monster';g.map['20,0'].difficulty=9;
+assert.equal(botAction(g,r),'1,0');
+p.pos='19,0';assert.equal(botAction(g,r),'20,0');
+g.map['45,0'].item='empty';g.map['-1,0'].item='boss';g.map['-1,0'].difficulty=15;
+assert.equal(botAction(g,r),'18,0');
+p.weapon=0;assert.equal(dragonRoute(g,p),null);
+console.log('Global dragon pursuit (45 tiles), monster blocker, relocation, and underpowered hero verified.');
+const job=createSimulationJob(1000,4,2026,'balanced');let s=job.snapshot(),i=0;
+while(!s.done&&i<500){s=job.tick(5000);i++;if(i%10===0||s.done)console.log(s.finished+'/1000 complete; '+s.unfinished+' incomplete.');}
+assert.equal(s.finished,1000);assert.ok(Math.abs(s.heroes.reduce((a,b)=>a+b.wins,0)-1000)<1e-8);
+console.log('All 1,000 games ended with a dragon victory; mean rounds:',s.avgRounds);
