@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "angular",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/dungeon-labor/browser",
+  "rewrites": [
+    { "source": "/(anleitung|anleitung.html|simulation|wuerfel|index.html)", "destination": "/index.html" }
+  ]
+}

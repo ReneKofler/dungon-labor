@@ -1,4 +1,4 @@
-import {rng, roll} from './engine.js?v=26';
+import {rng, roll} from './engine.js';
 
 const number = new Intl.NumberFormat('de-DE');
 const decimal = value => value.toFixed(2).replace('.', ',');
@@ -154,6 +154,10 @@ export function mountDiceSimulation(root, diceFace) {
     zoomed = !zoomed;
     draw();
   };
-  new ResizeObserver(draw).observe(canvas);
-  return () => { if (!series) run(); };
+  const observer = new ResizeObserver(draw);
+  observer.observe(canvas);
+  return {
+    show() { if (!series) run(); else draw(); },
+    destroy() { observer.disconnect(); },
+  };
 }

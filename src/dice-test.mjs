@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rng, roll} from './engine.js?v=26';
+import {rng, roll} from './engine.js';
 import {simulateDice} from './dice.js';
 
 test('1W6 bewahrt die Reihenfolge der 1.000 Einzelwürfe aus der Spiel-Engine', () => {

@@ -1,0 +1,52 @@
+<section id="dice" aria-labelledby="dice-title">
+  <div class="dice-heading">
+    <h1 id="dice-title">Würfelsimulation</h1>
+    <div class="dice-controls">
+      <label>Würfel
+        <select id="dice-mode">
+          <option value="1">1W6 · Einzeln</option>
+          <option value="2">2W6 · Summe</option>
+        </select>
+      </label>
+      <label>Würfe
+        <select id="dice-count">
+          <option value="1000">1.000</option>
+          <option value="5000">5.000</option>
+          <option value="10000">10.000</option>
+          <option value="100000">100.000</option>
+        </select>
+      </label>
+      <button id="dice-roll" class="primary">Neu würfeln</button>
+    </div>
+  </div>
+  <div class="dice-layout">
+    <div class="panel dice-plot">
+      <div class="dice-toolbar">
+        <h2 id="dice-axis">Augenzahl</h2>
+        <button id="dice-zoom">50 Würfe zeigen</button>
+      </div>
+      <div class="dice-graph">
+        <canvas id="dice-chart" role="img" aria-labelledby="dice-axis" aria-describedby="dice-help"></canvas>
+        <div id="dice-marker" aria-hidden="true"><i></i></div>
+      </div>
+      <div class="dice-x">Wurfnummer</div>
+      <div class="dice-inspector">
+        <div class="dice-readout">
+          <label>Wurf <input id="dice-index" type="number" min="1" step="1" inputmode="numeric"></label>
+          <div id="dice-detail"></div>
+        </div>
+        <input type="range" id="dice-cursor" aria-label="Wurfnummer" min="1" step="1">
+      </div>
+      <p class="muted" id="dice-help">Jeder Punkt steht für einen Wurf. Tippe auf einen Punkt oder gib die Wurfnummer ein.</p>
+    </div>
+    <div class="panel dice-stats">
+      <h2>Häufigkeit</h2>
+      <p id="dice-total"></p>
+      <div id="dice-bars"></div>
+      <div class="dice-averages" role="status">
+        <span>Mittelwert <strong id="dice-mean"></strong></span>
+        <span>Erwartungswert <strong id="dice-expected"></strong></span>
+      </div>
+    </div>
+  </div>
+</section>

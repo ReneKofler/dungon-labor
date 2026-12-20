@@ -1,0 +1,83 @@
+<section id="sim">
+  <div class="intro">
+    <div class="eyebrow">BALANCING-LABOR</div>
+    <h1>Welche Fähigkeiten gewinnen?</h1>
+    <p>Automatische Partien mit identischen Spielregeln. Zehn Helden mit jeweils zwei festen und individuellen Fähigkeiten.</p>
+  </div>
+  <div class="layout">
+    <div class="panel">
+      <h2>Versuchsaufbau</h2>
+      <label>Partien
+        <select id="runs" #runsInput>
+          @for (n of runs; track n) { <option [value]="n" [selected]="n === 1000">{{n}}</option> }
+        </select>
+      </label>
+      <label>Spieler pro Partie
+        <select id="simCount" #countInput>
+          @for (n of counts; track n) { <option [value]="n" [selected]="n === 4">{{n}}</option> }
+        </select>
+      </label>
+      <label>Bot-Strategie
+        <select id="strategy" #strategyInput>
+          @for (key of strategyKeys; track key) { <option [value]="key">{{strategies[key]}}</option> }
+        </select>
+      </label>
+      <label>Zufalls-Seed <input id="seed" #seedInput type="number" value="2026" min="0"></label>
+      <p class="muted">Helden und Sitzreihenfolge werden zufällig ausgewählt. Nur Partien mit Drachensieg zählen.</p>
+      <div class="actionbar">
+        <button class="primary" id="run" [disabled]="active()" (click)="start(+runsInput.value, +countInput.value, seedInput.value, strategyInput.value)">Simulation starten</button>
+        @if (active()) { <button id="cancel" (click)="stop()">Stoppen</button> }
+      </div>
+      <div id="simProgress" role="status">{{status()}}</div>
+      @if (active()) { <progress id="progressBar" [value]="progress()" [max]="trial().n"></progress> }
+    </div>
+    <div class="panel result" id="result">
+      @if (result(); as stats) {
+        <h2>Gewinnquoten</h2>
+        <div class="summary">
+          <div><strong>{{count(stats.finished)}}</strong>Gewertete Partien</div>
+          <div><strong>{{decimal(baseline())}} %</strong>Fairer Richtwert</div>
+          <div><strong>{{decimal(stats.avgRounds)}}</strong>Ø Runden</div>
+        </div>
+        <p class="muted">{{count(stats.unfinished)}} noch nicht abgeschlossen. Geteilte Siege zählen anteilig.</p>
+        <div class="stat-tabs">
+          @for (group of groups; track group.id) {
+            <button type="button" [class.active]="selected().id === group.id" (click)="selected.set(group)">{{group.label}}</button>
+          }
+        </div>
+        <p class="muted">{{selected().hint}}</p>
+        <div class="stats">
+          @for (row of rows(); track row.id) {
+            @let delta = row.rate - baseline();
+            @let color = delta >= 0 ? '#83d5a2' : '#f6bb6a';
+            <div class="stat">
+              <div class="stathead">
+                <strong class="stat-hero-name">
+                  @if (selected().id === 'heroes') {
+                    <span [class]="'stat-avatar portrait hero-' + row.id"></span>{{heroName(row.id)}}
+                  } @else {
+                    @for (id of row.id.split('+'); track id) {
+                      <button type="button" class="skill-chip skill-info" [attr.data-skill-info]="id" aria-haspopup="dialog">
+                        {{skill(id).icon}} {{skill(id).name}} <span class="skill-info-mark" aria-hidden="true">ⓘ</span>
+                      </button>
+                    }
+                  }
+                </strong>
+                <strong [style.color]="color">{{row.games ? decimal(row.rate) + ' %' : '–'}}</strong>
+              </div>
+              <div class="bar"><div class="fill" [style.background]="color" [style.width.%]="row.rate"></div><div class="benchmark" [style.left.%]="baseline()"></div></div>
+              <div class="muted">{{count(row.games)}} Teilnahmen · Ø {{decimal(row.avg)}} Truhenwert · {{row.games ? (delta >= 0 ? '+' : '') + decimal(delta) + ' Prozentpunkte' : 'Keine Daten'}}</div>
+            </div>
+          }
+        </div>
+        <p class="muted" style="margin-top:15px">Seed {{trial().seed}} · {{trial().count}} Spieler · {{strategies[trial().strategy]}}</p>
+        <button id="export" (click)="exportCsv()">CSV exportieren</button>
+      } @else {
+        <div class="empty"><span>▥</span>
+          @if (active()) { <h2>Simulation läuft</h2><p>Nur Partien mit besiegtem Drachen werden gewertet.</p> }
+          @else { <h2>Noch keine Ergebnisse</h2><p>Starte eine Simulation, um Fähigkeiten zu vergleichen.</p> }
+        </div>
+      }
+    </div>
+  </div>
+</section>

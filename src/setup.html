@@ -1,0 +1,47 @@
+<div class="panel">
+  <div class="setup-head">
+    <label class="setup-count">Spielerzahl
+      <select id="count" #count (change)="setCount(+count.value)">
+        @for (size of counts; track size) {
+          <option [value]="size" [selected]="size === slots().length">{{size}} Plätze</option>
+        }
+      </select>
+    </label>
+    <button class="primary" id="startGame" (click)="start.emit(slots())">Expedition starten</button>
+  </div>
+  <div class="deck-row">
+    <span>🧪 {{rooms().potion}} Heiltränke</span><span>✦ {{rooms().rune}} Runen</span>
+    <span>🧰 {{rooms().chest}} Schatztruhen</span><span>🗝️ {{loot().key}} Schlüssel</span>
+    <span>🗡️ {{loot().dagger}} Dolche</span><span>⚔️ {{loot().sword}} Schwerter</span><span>🪓 {{loot().axe}} Äxte</span>
+  </div>
+  <div class="slots setup-slots">
+    @for (slot of roster(); track $index; let index = $index) {
+      <div class="slot legendary-slot" [style.--hero-color]="slot.character.color">
+        <div [class]="'hero-art portrait hero-' + slot.hero" role="img" [attr.aria-label]="'Porträt von ' + slot.character.name">
+          <div class="hero-art-label"><span>{{slot.character.icon}}</span><strong>{{slot.character.name}}</strong></div>
+        </div>
+        <div class="setup-skills">
+          @for (id of slot.character.skills; track id) {
+            <button type="button" class="skill-chip skill-info quick-skill" [attr.data-skill-info]="id" aria-haspopup="dialog"
+              [title]="skill(id).name" [attr.aria-label]="skill(id).name + ' – Erklärung öffnen'">{{skill(id).icon}}</button>
+          }
+        </div>
+        <label><span>Held</span>
+          <select #heroSelect [attr.aria-label]="'Held für Platz ' + (index + 1)" (change)="updateSlot(index, {hero: heroSelect.value})">
+            @for (hero of slot.choices; track hero.id) {
+              <option [value]="hero.id" [selected]="hero.id === slot.hero">{{hero.name}}</option>
+            }
+          </select>
+        </label>
+        <label><span>Steuerung</span>
+          <select #control [attr.aria-label]="'Steuerung für ' + slot.character.name" (change)="updateSlot(index, {bot: control.value === '1'})">
+            <option value="0" [selected]="!slot.bot">Mensch</option><option value="1" [selected]="slot.bot">Bot</option>
+          </select>
+        </label>
+      </div>
+    }
+  </div>
+  <div class="setup-actions">
+    <div class="muted">10 Helden mit je 2 festen Fähigkeiten · <a routerLink="/anleitung" fragment="helden" target="_blank" rel="noopener" class="inline-link">Alle Helden ansehen</a></div>
+  </div>
+</div>

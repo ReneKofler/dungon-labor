@@ -6,13 +6,16 @@ Ein eigenständiges, browserbasiertes Fantasy-Dungeon-Brettspiel für 2–6 Mens
 
 ## Lokal starten
 
-Das Projekt ist eine statische Web-App ohne Framework und benötigt keine npm-Abhängigkeiten. Starte im Repository einen lokalen HTTP-Server:
+Die Angular-App benötigt Node.js ab 24.15 innerhalb der 24er-Reihe.
 
 ```bash
-python3 -m http.server 8000 --directory src
+npm ci
+npm start
 ```
 
-Öffne anschließend http://localhost:8000 im Browser. Die Spielanleitung ist unter `anleitung.html` erreichbar. Der Service Worker und das Web-App-Manifest ermöglichen die Installation in kompatiblen Browsern über HTTPS oder localhost.
+Öffne anschließend http://localhost:4200 im Browser. Die Spielanleitung ist unter `/anleitung` erreichbar. Der Service Worker und das Web-App-Manifest ermöglichen die Installation in kompatiblen Browsern über HTTPS oder localhost.
+
+`npm run build` erzeugt die Website in `dist/dungeon-labor/browser`. Für Vercel enthält `vercel.json` die Installations- und Build-Befehle, den Ausgabeordner und die Weiterleitungen für direkte Seitenaufrufe.
 
 ## Vorräte und Räume
 
@@ -22,9 +25,9 @@ Jede Partie enthält acht Schatztruhen, 28 normale Monster und einen Drachen. Di
 
 ## Plättchen platzieren
 
-Wähle ein erreichbares unbekanntes Feld. Die türkisfarbene Vorschau zeigt das gezogene Plättchen direkt auf der Karte. Mit **↶** und **↷** wechselst du zwischen den Ausrichtungen, die einen Weg zurück zum Ausgangsfeld haben. Gibt es nur eine passende Lage, bleiben die Pfeile deaktiviert.
+Tippe auf ein erreichbares Fragezeichen, um die türkisfarbene Vorschau zu öffnen. Die Pfeile **↶** und **↷** direkt über dem Feld wechseln zwischen den Ausrichtungen mit Rückweg. Gibt es nur eine passende Lage, bleiben die Pfeile deaktiviert.
 
-Erst **Platzieren** verbraucht eine Ausdauer und betritt das Feld. Bei einem Raum wird dann die Begegnung aufgedeckt. Bots wählen automatisch eine passende Ausrichtung.
+Mit **Setzen** betrittst du das Feld für eine Ausdauer. Bei einem Raum wird dann die Begegnung aufgedeckt. Bots wählen automatisch eine passende Ausrichtung.
 
 ## Feldinfos auf der Karte
 
@@ -53,23 +56,22 @@ Die X-Achse zeigt die Wurfnummer, die Y-Achse das Ergebnis. Wähle einen Punkt a
 
 ## Tests
 
-Mit Node.js 22 oder neuer:
-
 ```bash
 npm test
 ```
 
 ## Aufbau
 
-- `src/index.html` – Spiel und Simulation
+- `src/main.ts` – Angular-Start und Routen
 - `src/engine.js` – gemeinsame Spiellogik für Menschen und Bots
-- `src/app.js` – Benutzeroberfläche
+- `src/expedition.ts` und `src/setup.ts` – Spielfläche und Spielerauswahl
+- `src/board.js` – Darstellung und Bedienung der Dungeonkarte
 - `src/tile-info.js` – Kartensymbole und Feldinfos
 - `src/dice.js` – Würfelsimulation und interaktives Punktdiagramm
 - `src/skill-dialog.js` – Fähigkeitserklärungen
 - `src/sim-worker.js` – Simulation im Hintergrund
-- `src/anleitung.html` und `src/manual.js` – Spielanleitung
+- `src/manual.component.ts` und `src/manual.component.html` – Spielanleitung
 - `src/assets/` – Originalgrafiken, Helden, Monster und App-Symbole
 - `src/*.mjs` – automatisierte Spiel- und Regressionstests
 
-Für statisches Hosting kann der Ordner `src/` als Website-Wurzel veröffentlicht werden. Der Mehrspielermodus ist lokal (gemeinsamer Browser/PC), nicht netzwerkbasiert.
+Der Mehrspielermodus läuft lokal im gemeinsamen Browser.

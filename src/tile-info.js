@@ -1,5 +1,5 @@
 import {DRAGON, ITEMS, TYPES, WEAPONS, MAX_HP, MAX_OBJECTS, monster, monsterLoot,
-  combatTarget, bestGroundWeapon, objectCount, has, moves} from './engine.js?v=26';
+  combatTarget, bestGroundWeapon, objectCount, has, moves} from './engine.js';
 
 export const directionLabels = ['Nordost', 'Ost', 'Südost', 'Südwest', 'West', 'Nordwest'];
 

@@ -1,4 +1,4 @@
-import {HEROES,SKILLS} from './engine.js?v=26';
+import {HEROES,SKILLS} from './engine.js';
 const byId=id=>SKILLS.find(s=>s.id===id);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const SKILL_DETAILS={
@@ -24,15 +24,16 @@ export const SKILL_DETAILS={
  insight:{when:'Nur beim Kampf gegen ein normales Monster, dessen Raum du gerade erstmals aufgedeckt hast.',example:'Du deckst ein Monster der Stärke 9 auf und würfelst 9. Arkanes Gespür macht daraus 10. Bei einem späteren Versuch entfällt der Bonus.'}
 };
 export function skillButton(id){const s=byId(id);if(!s)return '';return '<button type="button" class="skill-chip skill-info" data-skill-info="'+escape(id)+'" aria-haspopup="dialog" title="'+escape(s.name)+'" aria-label="'+escape(s.name+' – Erklärung öffnen')+'">'+escape(s.icon)+' <span class="skill-name">'+escape(s.name)+'</span> <span class="skill-info-mark" aria-hidden="true">ⓘ</span></button>'}
-export function mountSkillDialog({onOpen=()=>{},onClose=()=>{}}={}){
+/** @param {HTMLElement} root */
+export function mountSkillDialog(root,{id='skillDialog',onOpen=()=>{},onClose=()=>{}}={}){
  const dialog=document.createElement('dialog');
- dialog.id='skillDialog';dialog.className='skill-dialog';dialog.setAttribute('aria-labelledby','skillDialogTitle');dialog.setAttribute('aria-describedby','skillDialogDesc');
- dialog.innerHTML='<div class="skill-dialog-content"><div class="skill-dialog-head"><span class="skill-dialog-icon" aria-hidden="true" id="skillDialogIcon"></span><div><div class="muted" id="skillDialogHero"></div><h2 id="skillDialogTitle"></h2></div><button type="button" class="skill-dialog-x" aria-label="Schließen" data-skill-close>×</button></div><p class="skill-dialog-desc" id="skillDialogDesc"></p><div class="skill-dialog-section"><h3>Wann gilt die Fähigkeit?</h3><p id="skillDialogWhen"></p></div><div class="skill-dialog-example"><h3>Beispiel</h3><p id="skillDialogExample"></p></div><button type="button" class="primary skill-dialog-done" data-skill-close autofocus>Verstanden</button></div>';
- document.body.append(dialog);
- const set=(id,value)=>dialog.querySelector('#'+id).textContent=value;
- document.addEventListener('click',e=>{const b=e.target.closest?.('[data-skill-info]');if(!b)return;const s=byId(b.dataset.skillInfo);if(!s)return;
+ dialog.id=id;dialog.className='skill-dialog';dialog.setAttribute('aria-labelledby',id+'Title');dialog.setAttribute('aria-describedby',id+'Desc');
+ dialog.innerHTML='<div class="skill-dialog-content"><div class="skill-dialog-head"><span class="skill-dialog-icon" aria-hidden="true" id="skillDialogIcon"></span><div><div class="muted" id="skillDialogHero"></div><h2 id="skillDialogTitle"></h2></div><button type="button" class="skill-dialog-x" aria-label="Schließen" data-skill-close>×</button></div><p class="skill-dialog-desc" id="skillDialogDesc"></p><div class="skill-dialog-section"><h3>Wann gilt die Fähigkeit?</h3><p id="skillDialogWhen"></p></div><div class="skill-dialog-example"><h3>Beispiel</h3><p id="skillDialogExample"></p></div><button type="button" class="primary skill-dialog-done" data-skill-close autofocus>Verstanden</button></div>'.replaceAll('skillDialog',id);
+ root.append(dialog);
+ const set=(suffix,value)=>dialog.querySelector('#'+id+suffix).textContent=value;
+ root.addEventListener('click',e=>{const b=e.target.closest?.('[data-skill-info]');if(!b)return;const s=byId(b.dataset.skillInfo);if(!s)return;
   const h=HEROES.find(h=>h.skills.includes(s.id)),detail=SKILL_DETAILS[s.id]||{};
-  set('skillDialogIcon',s.icon);set('skillDialogHero',h?'Fähigkeit von '+h.name:'Heldenfähigkeit');set('skillDialogTitle',s.name);set('skillDialogDesc',s.desc);set('skillDialogWhen',detail.when||s.desc);set('skillDialogExample',detail.example||s.desc);
+  set('Icon',s.icon);set('Hero',h?'Fähigkeit von '+h.name:'Heldenfähigkeit');set('Title',s.name);set('Desc',s.desc);set('When',detail.when||s.desc);set('Example',detail.example||s.desc);
   if(!dialog.open){dialog.showModal();onOpen()}
  });
  dialog.addEventListener('click',e=>{

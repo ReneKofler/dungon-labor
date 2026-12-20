@@ -1,0 +1,35 @@
+<header>
+  <div class="brand"><div class="mark">✦</div><div>Dungeon-Labor<small>EXPEDITION &amp; BALANCING</small></div></div>
+  <nav class="game-nav">
+    <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">⚔ Basisspiel</a>
+    <a class="nav-link" routerLink="/simulation" routerLinkActive="active">▥ Simulation</a>
+    <a class="nav-link" routerLink="/wuerfel" routerLinkActive="active">⚄ Würfel</a>
+    <a class="nav-link" routerLink="/anleitung" target="_blank" rel="noopener">☷ Anleitung</a>
+  </nav>
+</header>
+<main>
+  <section id="play" [hidden]="page() !== 'play'" #play>
+    <expedition-setup [hidden]="inProgress()" (start)="startGame($event)" />
+    <div id="game" [hidden]="!inProgress()"></div>
+    <dialog id="victory" class="skill-dialog" aria-labelledby="victoryTitle" aria-describedby="victoryStory victoryWinner victoryScore">
+  <img src="assets/dragon-defeated.webp" alt="Der besiegte Drache liegt mit geschlossenen Augen auf dem Steinboden der Ruine." width="1774" height="887" fetchpriority="low">
+  <div class="victory-content">
+    <h2 id="victoryTitle">Spielende</h2>
+    <p id="victoryStory"></p>
+    <div class="dice-row" id="victoryRoll"></div>
+    <strong id="victoryWinner"></strong>
+    <p id="victoryScore"></p>
+    <div class="victory-actions">
+      <button id="victoryBoard" autofocus>Zum Spielfeld</button>
+      <button id="victoryRestart" class="primary">Neue Expedition</button>
+    </div>
+  </div>
+</dialog>
+  </section>
+  <balancing-simulation [hidden]="page() !== 'sim'" />
+  <dice-simulation [hidden]="page() !== 'dice'" [active]="page() === 'dice'" />
+</main>
+<footer>
+  Dungeon-Labor · Eigenständiges Spiel · Lokaler Mehrspieler · Regelstand 26
+  <button class="install-app" (click)="installation.install()" [hidden]="!installation.available()">App installieren</button>
+</footer>
