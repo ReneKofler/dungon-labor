@@ -1,9 +1,19 @@
 import {skillButton,mountSkillDialog} from './skill-dialog.js?v=26';
+import {mountDiceSimulation} from './dice.js';
 import {HEROES,SKILLS,MONSTERS,monster,TYPES,ITEMS,MAX_HP,MAX_OBJECTS,ROOM_COUNT,TILE_COUNT,objectCount,dragonChance,WEAPONS,bestGroundWeapon,hero,skill,has,PLAYER_COUNTS,lootCounts,monsterLoot,combatTarget,createGame,fixedSlots,near,opposite,tileGeometry,EDGES,moves,step,botAction,rng} from './engine.js?v=26';
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seedRandom=()=>Math.floor(Math.random()*4294967296);
 let slots=fixedSlots(HEROES.slice(0,4).map((h,i)=>({name:h.name,hero:h.id,bot:i!==0}))),game=null,random=null,timer=null,auto=true,lastTurn='',zoom=1,lastAnimation=0, dismissedEvent=0, toastTimer=null;
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['play','sim'].forEach(id=>$(id).hidden=id!==b.dataset.tab);if(b.dataset.tab==='play'&&game)draw(true)});
+const showDice=mountDiceSimulation($('dice'),diceFace);
+const tabs=document.querySelectorAll('nav button[data-tab]');
+tabs.forEach(button=>button.onclick=()=>{
+ for(const tab of tabs){
+  tab.classList.toggle('active',tab===button);
+  $(tab.dataset.tab).hidden=tab!==button;
+ }
+ if(button.dataset.tab==='dice')showDice();
+ if(button.dataset.tab==='play'&&game)draw(true);
+});
 const opt=(values,current)=>values.map(([value,name])=>'<option value="'+value+'" '+(String(value)===String(current)?'selected':'')+'>'+name+'</option>').join('');
 const chips=p=>'<div class="skill-chips">'+p.skills.map(skillButton).join('')+'</div>';
 function botStep(){if(game&&!game.over&&game.players[game.turn].bot&&!skillDialog.open&&!gameInfoDialog.open)doAction(botAction(game,random))}
@@ -21,7 +31,7 @@ const compactSkill=id=>{let s=skill(id);return '<button class="skill-chip skill-
 function compactPlayer(x){let a=hero(x),active=!game.over&&x.id===game.turn;return '<article class="score compact-player '+(active?'current':'')+'" style="--hero-color:'+a.color+'"><button class="portrait hero-'+x.hero+' compact-avatar" data-player-info="'+x.id+'" title="'+esc(x.name+' – Heldendetails')+'" aria-label="'+esc(x.name+' – Heldendetails öffnen')+'"></button><div class="compact-player-main"><div class="compact-name"><button class="player-name" data-player-info="'+x.id+'" style="color:'+a.color+'" title="'+esc(x.name+' · '+(x.bot?'Bot':'Mensch')+(x.respawn?' · erwacht im Lager':''))+'">'+(x.id+1)+'. '+esc(x.name)+'</button><span class="player-kind" title="'+(x.bot?'Bot':'Mensch')+'">'+(x.bot?'🤖':'👤')+'</span><span class="compact-score" title="Truhenwert'+(x.ruby?' · enthält Rubintruhe (1,5)':'')+'">'+(x.ruby?'♦':'🧰')+' '+x.score.toLocaleString('de-DE')+'</span></div><div class="compact-hp-skills"><span class="hp" title="'+x.hp+' von '+MAX_HP+' Lebenspunkten" aria-label="'+x.hp+' Lebenspunkte">'+('♥'.repeat(Math.max(0,x.hp)))+'<span style="opacity:.25">'+('♥'.repeat(MAX_HP-Math.max(0,x.hp)))+'</span></span><div class="quick-skills">'+x.skills.map(compactSkill).join('')+'</div></div><button class="compact-inventory" data-player-info="'+x.id+'" title="'+esc('Schlüssel: '+x.keys+' | Waffen: '+weaponDescription(x)+' | Heiltränke: '+x.potions+' | Runen: '+x.runes+' | Objekte: '+objectCount(x)+'/'+MAX_OBJECTS)+'" aria-label="Inventar von '+esc(x.name)+' öffnen"><span>🗝️ '+x.keys+'</span><span>⚔ +'+x.weapon+'</span><span>🧪 '+x.potions+'</span><span>✦ '+x.runes+'</span></button></div></article>'}
 document.addEventListener('click',e=>{let b=e.target.closest('[data-player-info],[data-game-log],[data-map-legend]');if(!b||!game)return;if(b.hasAttribute('data-player-info')){let x=game.players[+b.dataset.playerInfo];openGameInfo(x.name,playerDetails(x))}else if(b.hasAttribute('data-game-log'))openGameInfo('Spielverlauf','<ul class="log expanded-log">'+game.log.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>');else openGameInfo('Kartenlegende','<ul class="map-help"><li>Helle Gänge: offene Verbindungen</li><li>Gold: erreichbare Nachbarn</li><li>⛲ Heilquelle</li><li>🌀 Portal</li><li>⚔ Abgelegte Waffen</li><li>? Unerforscht</li></ul>')});
 
-function setup(){ let loot=lootCounts(slots.length);$('setup').innerHTML='<div class="panel"><div class="setup-head"><label class="setup-count">Spielerzahl <select id="count">'+opt(PLAYER_COUNTS.map(x=>[x,x+' Plätze']),slots.length)+'</select></label><button class="primary" id="startGame">Expedition starten</button></div><div class="deck-row"><span>🗝️ '+loot.key+' Schlüssel</span><span>🗡️ '+loot.dagger+' Dolche</span><span>⚔️ '+loot.sword+' Schwerter</span><span>🪓 '+loot.axe+' Äxte</span></div><div class="slots setup-slots" style="--player-count:'+slots.length+'">'+slots.map((p,i)=>{let h=hero(p);return '<div class="slot legendary-slot" style="--hero-color:'+h.color+'"><div class="hero-art portrait hero-'+h.id+'" role="img" aria-label="Porträt von '+h.name+'"><div class="hero-art-label"><span>'+h.icon+'</span><strong>'+h.name+'</strong></div></div><div class="setup-skills">'+p.skills.map(compactSkill).join('')+'</div><label>Held<select data-hero="'+i+'">'+opt(HEROES.filter(z=>z.id===p.hero||!slots.some(q=>q.hero===z.id)).map(z=>[z.id,z.name]),p.hero)+'</select></label><label>Steuerung<select data-bot="'+i+'">'+opt([[0,'Mensch'],[1,'Bot']],p.bot?1:0)+'</select></label></div>'}).join('')+'</div><div class="setup-actions"><div class="muted">10 Helden mit je 2 festen Fähigkeiten · <a href="anleitung.html#helden" class="inline-link">Alle Helden ansehen</a></div></div></div>';
+function setup(){ let loot=lootCounts(slots.length);$('setup').innerHTML='<div class="panel"><div class="setup-head"><label class="setup-count">Spielerzahl <select id="count">'+opt(PLAYER_COUNTS.map(x=>[x,x+' Plätze']),slots.length)+'</select></label><button class="primary" id="startGame">Expedition starten</button></div><div class="deck-row"><span>🗝️ '+loot.key+' Schlüssel</span><span>🗡️ '+loot.dagger+' Dolche</span><span>⚔️ '+loot.sword+' Schwerter</span><span>🪓 '+loot.axe+' Äxte</span></div><div class="slots setup-slots">'+slots.map((p,i)=>{let h=hero(p);return '<div class="slot legendary-slot" style="--hero-color:'+h.color+'"><div class="hero-art portrait hero-'+h.id+'" role="img" aria-label="Porträt von '+h.name+'"><div class="hero-art-label"><span>'+h.icon+'</span><strong>'+h.name+'</strong></div></div><div class="setup-skills">'+p.skills.map(compactSkill).join('')+'</div><label><span>Held</span><select aria-label="Held für Platz '+(i+1)+'" data-hero="'+i+'">'+opt(HEROES.filter(z=>z.id===p.hero||!slots.some(q=>q.hero===z.id)).map(z=>[z.id,z.name]),p.hero)+'</select></label><label><span>Steuerung</span><select aria-label="Steuerung für '+h.name+'" data-bot="'+i+'">'+opt([[0,'Mensch'],[1,'Bot']],p.bot?1:0)+'</select></label></div>'}).join('')+'</div><div class="setup-actions"><div class="muted">10 Helden mit je 2 festen Fähigkeiten · <a href="anleitung.html#helden" class="inline-link">Alle Helden ansehen</a></div></div></div>';
  $('count').onchange=e=>{let n=+e.target.value;while(slots.length<n){let h=HEROES.find(h=>!slots.some(p=>p.hero===h.id));slots.push({name:h.name,hero:h.id,bot:true})}slots.length=n;slots=fixedSlots(slots);setup()};
 
  document.querySelectorAll('[data-bot]').forEach(x=>x.onchange=()=>{slots[+x.dataset.bot].bot=x.value==='1'});
@@ -76,11 +86,37 @@ function eventPanel(g,animate){let e=g.event;if(!e)return '<div class="event-pan
 }
 function center(pos=game.players[game.turn].pos){if(typeof pos!=='string')pos=game.players[game.turn].pos;let v=$('viewport');let t=v?.querySelector('[data-cell="'+pos+'"]');if(t){v.scrollLeft=t.offsetLeft+t.offsetWidth/2-v.clientWidth/2;v.scrollTop=t.offsetTop+t.offsetHeight/2-v.clientHeight/2}}
 function doAction(a){step(game,a,random);draw()}
+const victoryDialog=$('victory');
+function restartExpedition(){
+ if(!game.over&&!confirm('Laufende Expedition beenden?'))return;
+ victoryDialog.close();
+ clearTimeout(timer);
+ clearTimeout(toastTimer);
+ game=null;
+ $('game').hidden=true;
+ $('setup').hidden=false;
+ setup();
+}
+$('victoryBoard').onclick=()=>victoryDialog.close();
+$('victoryRestart').onclick=restartExpedition;
+
+function showVictory(winnerText,score){
+ const slayer=game.players[game.dragonSlayer];
+ const combat=game.event.combat;
+ $('victoryStory').textContent=slayer.name+' hat den Drachen besiegt und erhält die Rubintruhe (+1,5).';
+ $('victoryRoll').innerHTML=diceFace(combat.a)+diceFace(combat.b)+
+  '<span class="dice-math">+'+combat.bonus+' = <b>'+combat.sum+'</b> <span>gegen '+combat.target+'</span></span>';
+ $('victoryWinner').textContent=winnerText;
+ $('victoryScore').textContent='Höchster Truhenwert '+score.toLocaleString('de-DE')+' · Runde '+game.round;
+ victoryDialog.showModal();
+}
 function draw(force=false){clearTimeout(timer);let animate=!!game.event&&game.event.id!==lastAnimation;if(animate)lastAnimation=game.event.id;let p=game.players[game.turn],h=hero(p),max=Math.max(...game.players.map(x=>x.score)),winners=game.players.filter(x=>x.score===max),turnKey=game.round+':'+game.turn+':'+p.pos,old=$('viewport'),actorChanged=lastTurn.split(':')[1]!==String(game.turn),previousTile=old?.querySelector('[data-cell="'+(lastTurn.split(':').slice(2).join(':')||p.pos)+'"]'),anchor=previousTile?[previousTile.offsetLeft-old.scrollLeft,previousTile.offsetTop-old.scrollTop]:null,scroll=old?[old.scrollLeft,old.scrollTop]:null;
- const encounter=encounterPanel(game),event=game.event,notable=event&&(event.emergencyExit||event.rescueAdvice||event.combat||event.loot||event.chestOpened||event.chestLocked||event.healed||event.drink||event.teleport||event.encounterDraw||event.dragonMove),showToast=!game.pending&&notable&&event.id!==dismissedEvent;
+ const victory=game.over&&game.endReason==='dragon';
+ const winnerText=winners.length===1?winners[0].name+' gewinnt':winners.map(p=>p.name).join(' & ')+' teilen sich den Sieg';
+ const encounter=encounterPanel(game),event=game.event,notable=event&&(event.emergencyExit||event.rescueAdvice||event.combat||event.loot||event.chestOpened||event.chestLocked||event.healed||event.drink||event.teleport||event.encounterDraw||event.dragonMove),showToast=!game.pending&&!victory&&notable&&event.id!==dismissedEvent;
  const overlay=game.pending?'<div class="board-dialog" role="dialog" aria-label="Begegnung">'+encounter+'</div>':showToast?'<div class="board-toast"><button id="dismissEvent" aria-label="Meldung schließen">×</button>'+eventPanel(game,animate)+'</div>':'';
  let html=
- '<div class="board-layout"><div class="panel map-panel"><div id="turnSummary" class="turn-head"><h2>'+(game.over?(game.endReason!=='dragon'?'Partie ohne bestätigten Drachensieg':'🏆 '+esc(winners.map(p=>p.name).join(' & '))+' gewinnt'+(winners.length>1?' (Gleichstand)':'')):h.icon+' '+esc(p.name)+' ist am Zug')+'</h2><span class="muted">Runde '+game.round+' · '+Object.keys(game.map).length+' Plättchen</span></div><div id="turnEnergy" class="turn-head stable-energy"><div class="turn-meter">Ausdauer '+Array.from({length:p.maxEnergy||4},(_,i)=>'<b class="'+(i>=p.energy?'off':'')+'">⚡</b>').join('')+'</div></div>'+'<div id="mapTools" class="map-tools"><button id="center" title="Aktiven Helden zentrieren">Zentrieren</button>'+'<button id="findDragon" '+(!game.over&&Object.values(game.map).some(t=>t.item==='boss')?'':'disabled')+'>🐲 Drache</button>'+'<button id="minus" '+(zoom<=.6?'disabled':'')+'>−</button><button id="plus" '+(zoom>=1.4?'disabled':'')+'>+</button><span class="muted">'+Math.round(zoom*100)+' %</span></div><div class="map-stage"><div id="viewport" class="map-viewport">'+tileMap(game,animate)+'</div><div id="boardOverlay" class="board-overlay">'+overlay+'</div></div><div class="map-legend"><button class="legend-info" data-map-legend title="Helle Fläche: Gang · Gold: begehbar · ⛲ Heilquelle · 🌀 Portal · ⚔ Abgelegte Waffen · ? unerforscht">ⓘ Kartenlegende</button></div><div id="turnActions" class="actionbar"><button id="restart">Neue Expedition</button>'+(game.over?'':p.bot?'<button id="toggleAuto">'+(auto?'Bots pausieren':'Bots fortsetzen')+'</button><button class="primary" id="nextBot">Bot-Aktion</button>':'<button class="primary" id="end" '+(game.pending?'disabled':'')+'>Zug beenden</button>')+'</div><div id="turnDetails">'+turnObjects(game)+(!game.pending?encounter:'')+'</div></div><div id="teamPanel" class="panel"><div class="team-heading"><h2>Expeditionsteam</h2><button data-game-log title="Spielverlauf anzeigen">☷ Verlauf</button></div><div class="scores">'+game.players.map(compactPlayer).join('')+'</div></div></div>';
+ '<div class="board-layout"><div class="panel map-panel"><div id="turnSummary" class="turn-head"><h2>'+(game.over?(game.endReason!=='dragon'?'Partie ohne bestätigten Drachensieg':'🏆 '+esc(winnerText)):h.icon+' '+esc(p.name)+' ist am Zug')+'</h2><span class="muted">Runde '+game.round+' · '+Object.keys(game.map).length+' Plättchen</span></div><div id="turnEnergy" class="turn-head stable-energy"><div class="turn-meter">Ausdauer '+Array.from({length:p.maxEnergy||4},(_,i)=>'<b class="'+(i>=p.energy?'off':'')+'">⚡</b>').join('')+'</div></div>'+'<div id="mapTools" class="map-tools"><button id="center" title="Aktiven Helden zentrieren">Zentrieren</button>'+'<button id="findDragon" '+(!game.over&&Object.values(game.map).some(t=>t.item==='boss')?'':'disabled')+'>🐲 Drache</button>'+'<button id="minus" '+(zoom<=.6?'disabled':'')+'>−</button><button id="plus" '+(zoom>=1.4?'disabled':'')+'>+</button><span class="muted">'+Math.round(zoom*100)+' %</span></div><div class="map-stage"><div id="viewport" class="map-viewport">'+tileMap(game,animate)+'</div><div id="boardOverlay" class="board-overlay">'+overlay+'</div></div><div class="map-legend"><button class="legend-info" data-map-legend title="Helle Fläche: Gang · Gold: begehbar · ⛲ Heilquelle · 🌀 Portal · ⚔ Abgelegte Waffen · ? unerforscht">ⓘ Kartenlegende</button></div><div id="turnActions" class="actionbar"><button id="restart">Neue Expedition</button>'+(game.over?(victory?'<button class="primary" id="showVictory">Spielende</button>':''):p.bot?'<button id="toggleAuto">'+(auto?'Bots pausieren':'Bots fortsetzen')+'</button><button class="primary" id="nextBot">Bot-Aktion</button>':'<button class="primary" id="end" '+(game.pending?'disabled':'')+'>Zug beenden</button>')+'</div><div id="turnDetails">'+turnObjects(game)+(!game.pending?encounter:'')+'</div></div><div id="teamPanel" class="panel"><div class="team-heading"><h2>Expeditionsteam</h2><button data-game-log title="Spielverlauf anzeigen">☷ Verlauf</button></div><div class="scores">'+game.players.map(compactPlayer).join('')+'</div></div></div>';
  if(!old){$('game').innerHTML=html}else{
   const fresh=document.createElement('template');fresh.innerHTML=html;
   for(const id of ['turnSummary','turnEnergy','mapTools','viewport','boardOverlay','turnActions','turnDetails','teamPanel']){let next=fresh.content.querySelector('#'+id);$(id).replaceChildren(...next.childNodes)}
@@ -96,7 +132,14 @@ function draw(force=false){clearTimeout(timer);let animate=!!game.event&&game.ev
  document.querySelectorAll('[data-cell]:not(:disabled)').forEach(b=>b.onclick=()=>doAction(b.dataset.cell));
  document.querySelectorAll('[data-choice]:not(:disabled)').forEach(b=>b.onclick=()=>doAction(+b.dataset.choice));
  $('center').onclick=()=>center();if($('findDragon'))$('findDragon').onclick=()=>center(Object.keys(game.map).find(k=>game.map[k].item==='boss'));$('minus').onclick=()=>{zoom=Math.max(.6,zoom-.2);draw(true)};$('plus').onclick=()=>{zoom=Math.min(1.4,zoom+.2);draw(true)};
- $('restart').onclick=()=>{if(!game.over&&!confirm('Laufende Expedition beenden?'))return;clearTimeout(timer);clearTimeout(toastTimer);game=null;$('game').hidden=true;$('setup').hidden=false;setup()};
+ $('restart').onclick=restartExpedition;
+ if(victory){
+  $('showVictory').onclick=()=>showVictory(winnerText,max);
+  if(!$('play').hidden&&event.id!==dismissedEvent){
+   dismissedEvent=event.id;
+   showVictory(winnerText,max);
+  }
+ }
  if($('healFountain'))$('healFountain').onclick=()=>doAction('heal');if($('continueFountain'))$('continueFountain').onclick=()=>doAction('continue');
  if($('drinkPotion'))$('drinkPotion').onclick=()=>doAction('drink');if($('takeObject'))$('takeObject').onclick=()=>doAction('takeObject');if($('useRune'))$('useRune').onclick=()=>doAction('rune');if($('finishCombat'))$('finishCombat').onclick=()=>doAction('finishCombat');document.querySelectorAll('[data-portal]:not(:disabled)').forEach(b=>b.onclick=()=>doAction(b.dataset.portal));
  if($('pickupWeapon'))$('pickupWeapon').onclick=()=>doAction('pickup');if($('continuePickup'))$('continuePickup').onclick=()=>doAction('continue');

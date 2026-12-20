@@ -23,7 +23,7 @@ export const SKILL_DETAILS={
  rune:{when:'Bei zwei gleichen Würfelaugen, auch beim Drachen. Diese Fähigkeit verbraucht keine Inventar-Rune.',example:'Du würfelst 4 und 4. Der Wert steigt von 8 auf 9.'},
  insight:{when:'Nur beim Kampf gegen ein normales Monster, dessen Raum du gerade erstmals aufgedeckt hast.',example:'Du deckst ein Monster der Stärke 9 auf und würfelst 9. Arkanes Gespür macht daraus 10. Bei einem späteren Versuch entfällt der Bonus.'}
 };
-export function skillButton(id){const s=byId(id);if(!s)return '';return '<button type="button" class="skill-chip skill-info" data-skill-info="'+escape(id)+'" aria-haspopup="dialog" aria-label="'+escape(s.name+' – Erklärung öffnen')+'">'+escape(s.icon+' '+s.name)+' <span class="skill-info-mark" aria-hidden="true">ⓘ</span></button>'}
+export function skillButton(id){const s=byId(id);if(!s)return '';return '<button type="button" class="skill-chip skill-info" data-skill-info="'+escape(id)+'" aria-haspopup="dialog" title="'+escape(s.name)+'" aria-label="'+escape(s.name+' – Erklärung öffnen')+'">'+escape(s.icon)+' <span class="skill-name">'+escape(s.name)+'</span> <span class="skill-info-mark" aria-hidden="true">ⓘ</span></button>'}
 export function mountSkillDialog({onOpen=()=>{},onClose=()=>{}}={}){
  const dialog=document.createElement('dialog');
  dialog.id='skillDialog';dialog.className='skill-dialog';dialog.setAttribute('aria-labelledby','skillDialogTitle');dialog.setAttribute('aria-describedby','skillDialogDesc');

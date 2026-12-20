@@ -1,7 +1,11 @@
 import {skillButton,mountSkillDialog} from './skill-dialog.js?v=26';
-import {HEROES,SKILLS,MONSTERS,DRAGON,PLAYER_COUNTS,monsterCards,monsterLoot,lootCounts,MONSTER_COPIES} from './engine.js?v=26';
-const skill=id=>SKILLS.find(s=>s.id===id);
-document.getElementById('hero-roster').innerHTML=HEROES.map(h=>'<article><div role="img" aria-label="Porträt von '+h.name+'" class="manual-portrait portrait hero-'+h.id+'"></div><div><h3>'+h.name+'</h3>'+h.skills.map(id=>{let s=skill(id);return skillButton(id)+'<p>'+s.desc+'</p>'}).join('')+'</div></article>').join('');
+import {HEROES,MONSTERS,DRAGON,PLAYER_COUNTS,monsterCards,monsterLoot,lootCounts,MONSTER_COPIES} from './engine.js?v=26';
+document.getElementById('hero-roster').innerHTML=HEROES.map(h=>`
+ <article style="--hero-color:${h.color}">
+  <div class="manual-portrait portrait hero-${h.id}" role="img" aria-label="Porträt von ${h.name}"></div>
+  <h3>${h.name}</h3>
+  <div class="hero-skills">${h.skills.map(skillButton).join('')}</div>
+ </article>`).join('');
 document.getElementById('monster-roster').innerHTML=[DRAGON,...MONSTERS].map(m=>'<article><div class="manual-art encounter-'+m.art+'" role="img" aria-label="'+m.name+'"></div><div><strong>'+m.name+'</strong><span>⚔ '+m.difficulty+' · '+(m.id==='dragon'?1:MONSTER_COPIES(m))+'×</span></div></article>').join('');
 
 document.getElementById('loot-counts').innerHTML=PLAYER_COUNTS.map(n=>{let l=lootCounts(n);return '<tr><th>'+n+'</th>'+[l.key,l.dagger,l.sword,l.axe].map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('');
