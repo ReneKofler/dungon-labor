@@ -48,18 +48,25 @@ export const monster=t=>MONSTERS.find(m=>m.id===t.monsterId)||MONSTERS.find(m=>m
 export const TYPES={camp:{name:'Lager',icon:'⛺'},straight:{name:'Gang',icon:'·'},corner:{name:'Kurve',icon:'·'},tee:{name:'Dreifachkreuzung',icon:'·'},cross:{name:'Vierfachkreuzung',icon:'·'},star:{name:'Fünffachkreuzung',icon:'·'},hex:{name:'Sechsfachkreuzung',icon:'·'},room:{name:'Raum',icon:'◆'},fountain:{name:'Heilbrunnen',icon:'⛲'},portal:{name:'Portal',icon:'🌀'}};
 export const ITEMS={empty:{name:'Leer',icon:'·'},monster:{name:'Monster',icon:'👹'},boss:{name:'Drache',icon:'🐲'},key:{name:'Schlüssel',icon:'🗝️'},chest:{name:'Schatztruhe',icon:'🧰'},weapon:{name:'Waffe',icon:'⚔️'},potion:{name:'Heiltrank',icon:'🧪'},rune:{name:'Rune',icon:'✦'},armor:{name:'Rüstung',icon:'🛡️'}};
 export const MAX_HP=5,MAX_OBJECTS=4;
-export const ROOM_COUNTS={boss:1,chest:4,potion:10,rune:5};
-export const MONSTER_COPIES=m=>m.difficulty<=10?4:2;
-export const ROOM_COUNT=Object.values(ROOM_COUNTS).reduce((a,b)=>a+b,0)+MONSTERS.reduce((a,m)=>a+MONSTER_COPIES(m),0);
-export const TILE_COUNTS={room:ROOM_COUNT,fountain:4,portal:4,straight:10,corner:10,tee:8,cross:5,star:2,hex:1};
-export const TILE_COUNT=Object.values(TILE_COUNTS).reduce((a,b)=>a+b,0);
+const CHESTS=8;
+// Each Knochenspäher guards one key, one per chest.
+export const MONSTER_COPIES=m=>m.difficulty===7?CHESTS:m.difficulty<=10?4:2;
+const MONSTER_COUNT=MONSTERS.reduce((sum,m)=>sum+MONSTER_COPIES(m),0);
+export function roomCounts(count){
+ if(!PLAYER_COUNTS.includes(count))throw Error('2 bis 6 Spieler erforderlich.');
+ return {boss:1,chest:CHESTS,potion:3*count,rune:2*count};
+}
+export function tileCounts(count){
+ const room=Object.values(roomCounts(count)).reduce((sum,n)=>sum+n,MONSTER_COUNT);
+ return {room,fountain:8,portal:8,straight:5,corner:10,tee:8,cross:5,star:2,hex:1};
+}
 export const objectCount=p=>p.potions+p.runes;
 export const dragonChance=g=>g.bossPlaced||!g.roomPool.length?0:1/g.roomPool.length;
 export const PLAYER_COUNTS=[2,3,4,5,6];
 export function lootCounts(count){
  if(!PLAYER_COUNTS.includes(count))throw Error('2 bis 6 Spieler erforderlich.');
- const axes=2*count,remaining=MONSTERS.reduce((a,m)=>a+MONSTER_COPIES(m),0)-ROOM_COUNTS.chest-axes;
- return {key:ROOM_COUNTS.chest,dagger:remaining/2,sword:remaining/2,axe:axes};
+ const axes=2*count,remaining=MONSTER_COUNT-CHESTS-axes;
+ return {key:CHESTS,dagger:remaining/2,sword:remaining/2,axe:axes};
 }
 // Loot belongs to the individual monster card before shuffling, never to a later die roll.
 // Allocate it from the weakest enemy to the strongest in order of increasing value.
@@ -70,10 +77,10 @@ export function monsterCards(count){
 }
 export function roomDeck(r,count=4){
  let cards=monsterCards(count);
- for(let [item,n] of Object.entries(ROOM_COUNTS))for(let i=0;i<n;i++)cards.push({item,difficulty:item==='boss'?15:0});
+ for(let [item,n] of Object.entries(roomCounts(count)))for(let i=0;i<n;i++)cards.push({item,difficulty:item==='boss'?15:0});
  return shuffle(cards,r);
 }
-export function tileDeck(r){return shuffle(Object.entries(TILE_COUNTS).flatMap(([type,n])=>Array(n).fill(type)),r)}
+export function tileDeck(r,count=4){return shuffle(Object.entries(tileCounts(count)).flatMap(([type,n])=>Array(n).fill(type)),r)}
 
 export const key=(x,y)=>x+','+y;
 export const EDGES=[0,1,2,3,4,5];
@@ -133,23 +140,39 @@ export function monsterLoot(t,count=4){
  if(bonus===undefined)throw Error('Monster ohne feste Beute');
  return bonus===0?{kind:'key',...ITEMS.key}:{kind:'weapon',...WEAPONS[bonus]};
 }
-function card(g,r,to,incoming,index=0){
- let type=g.tilePool[index];if(!type)return null;
- let base={room:[0,1,3],fountain:[0,2,4],portal:[0,2,4],straight:[0,3],corner:[0,1],tee:[0,2,4],cross:[0,1,3,4],star:[0,1,2,3,4],hex:[0,1,2,3,4,5]}[type];
- let orientations=EDGES.map(rot=>base.map(d=>(d+rot)%6)).filter(ds=>ds.includes(incoming));
- // Prefer an orientation with a fresh exit if this is the last frontier.
- let exits=Object.entries(g.map).flatMap(([pos,t])=>t.doors.map(d=>near(pos,d))).filter(p=>!g.map[p]&&p!==to);
- if(g.tilePool.length>1&&!exits.length){
-  let open=orientations.filter(ds=>ds.some(d=>!g.map[near(to,d)]));if(open.length)orientations=open;
+const shapes={room:[0,1,3],fountain:[0,2,4],portal:[0,2,4],straight:[0,3],corner:[0,1],tee:[0,2,4],cross:[0,1,3,4],star:[0,1,2,3,4],hex:[0,1,2,3,4,5]};
+function orientations(g,type,to,incoming){
+ // Keep clockwise order and skip equivalent rotations of symmetric tiles.
+ const choices=[];
+ for(const rotation of EDGES){
+  const doors=shapes[type].map(d=>(d+rotation)%6);
+  if(doors.includes(incoming)&&!choices.some(other=>doors.every(d=>other.includes(d))))choices.push(doors);
  }
- return {type,doors:orientations[Math.floor(r()*orientations.length)],item:'empty',difficulty:0,poolIndex:index};
+ // Keep the last frontier open whenever this tile permits it.
+ if(g.tilePool.length>1&&choices.length>1){
+  const otherExit=Object.entries(g.map).some(([pos,t])=>t.doors.some(d=>{
+   const next=near(pos,d);
+   return next!==to&&!g.map[next];
+  }));
+  if(!otherExit){
+   const open=choices.filter(doors=>doors.some(d=>!g.map[near(to,d)]));
+   if(open.length)return open;
+  }
+ }
+ return choices;
+}
+function card(g,r,to,incoming,index=0){
+ const type=g.tilePool[index],options=orientations(g,type,to,incoming);
+ const rotation=Math.floor(r()*options.length);
+ return {type,doors:options[rotation],item:'empty',difficulty:0,poolIndex:index,options,rotation};
 }
 function stamina(p){return has(p,'stamina')?5:4}
 function log(g,s){g.log.unshift(s);if(g.log.length>30)g.log.pop();if(g.visual&&g.event)g.event.messages.push(s)}
 export function createGame(slots,seed=Math.floor(Math.random()*4294967296)){
  if(!PLAYER_COUNTS.includes(slots.length))throw Error('2 bis 6 Spieler erforderlich.');
  const ps=fixedSlots(slots),deckRng=rng(seed^0x5EED);
- let g={map:{'0,0':{type:'camp',doors:[0,1,2,3,4,5],item:'empty'}},players:ps.map((s,i)=>({...s,id:i,pos:'0,0',hp:5,energy:0,maxEnergy:4,freeHallUsed:false,lastStandUsed:false,springReady:false,keyBoostReady:false,keys:0,potions:0,runes:0,weapons:[],weapon:0,weaponName:'',armor:0,score:0,ruby:false,chests:0,respawn:false,kills:0})),turn:0,round:1,over:false,endReason:null,dragonSlayer:null,seed,roomPool:roomDeck(deckRng,ps.length),tilePool:tileDeck(deckRng),portals:[],rooms:0,bossPlaced:false,pending:null,log:['Die Expedition beginnt.']};begin(g);return g;
+ const roomPool=roomDeck(deckRng,ps.length),tilePool=tileDeck(deckRng,ps.length);
+ let g={map:{'0,0':{type:'camp',doors:[0,1,2,3,4,5],item:'empty'}},players:ps.map((s,i)=>({...s,id:i,pos:'0,0',hp:5,energy:0,maxEnergy:4,freeHallUsed:false,lastStandUsed:false,springReady:false,keyBoostReady:false,keys:0,potions:0,runes:0,weapons:[],weapon:0,weaponName:'',armor:0,score:0,ruby:false,chests:0,respawn:false,kills:0})),turn:0,round:1,over:false,endReason:null,dragonSlayer:null,seed,roomPool,tilePool,roomTotal:roomPool.length,tileTotal:tilePool.length,portals:[],rooms:0,bossPlaced:false,pending:null,log:['Die Expedition beginnt.']};begin(g);return g;
 }
 function begin(g){let p=g.players[g.turn];if(p.respawn){p.respawn=false;p.hp=MAX_HP;log(g,p.name+' erwacht im Startlager mit 5 Lebenspunkten.')}if(has(p,'regen'))p.hp=Math.min(5,p.hp+1);p.maxEnergy=stamina(p)+(p.springReady?1:0)+(p.keyBoostReady?1:0);p.springReady=false;p.keyBoostReady=false;p.freeHallUsed=false;p.energy=p.maxEnergy}
 function advance(g){g.pending=null;g.players[g.turn].energy=0;if(g.over)return;g.turn=(g.turn+1)%g.players.length;if(g.turn===0)g.round++;begin(g)}
@@ -240,8 +263,29 @@ function enter(g,to,p,r,resolving=false,previous=null,freshTile=false,freshEncou
  if(p.energy<=0)advance(g)
 }
 function place(g,to,t,p,r){g.tilePool.splice(t.poolIndex,1);delete t.poolIndex;if(t.type==='portal'){g.portals.push(to);t.portalNumber=g.portals.length;}g.map[to]=t;if(g.visual&&g.event)g.event.reveal=t.type;log(g,p.name+' deckt '+TYPES[t.type].name+(t.item!=='empty'?' auf: '+ITEMS[t.item].name:' auf')+'.');enter(g,to,p,r,false,null,true)}
+function prepareTile(g,to,draw,p,r,incoming){
+ const {options,rotation,...tile}=draw;
+ if(p.bot){place(g,to,tile,p,r);return}
+ g.pending={kind:'placement',to,tile,incoming,options,index:rotation};
+}
 function applyStep(g,action,r){
  if(g.over)return false;let p=g.players[g.turn];
+ if(g.pending?.kind==='placement'){
+  const preview=g.pending;
+  const {options,to,tile,incoming}=preview;
+  if(action==='rotateLeft'||action==='rotateRight'){
+   if(options.length===1)return false;
+   preview.index=(preview.index+(action==='rotateLeft'?-1:1)+options.length)%options.length;
+   tile.doors=options[preview.index];
+   return true;
+  }
+  if(action!=='place'||g.map[to]||g.tilePool[tile.poolIndex]!==tile.type||
+     !tile.doors.includes(incoming)||near(to,incoming)!==p.pos||
+     !g.map[p.pos].doors.includes(opposite(to,incoming)))return false;
+  g.pending=null;
+  place(g,to,tile,p,r);
+  return true;
+ }
  if(action==='drink')return drink(g,p);
  if(g.pending){let pending=g.pending;
   if(pending.kind==='pickup'){if(action==='pickup')return pickupWeapon(g,p,g.map[pending.to]);if(action==='continue'){g.pending=null;if(p.energy<=0)advance(g);return true}return false}
@@ -254,14 +298,18 @@ function applyStep(g,action,r){
    g.pending=null;finishCombat(g,pending.to,p,r,pending.from,c);return true;
   }
   if(pending.kind==='encounter'){if(action!=='resolve')return false;g.pending=null;enter(g,pending.to,p,r,true,pending.from,false,!!pending.fresh);return true}
-  if(typeof action!=='number'||!pending.cards[action])return false;let {to,cards}=pending;g.pending=null;place(g,to,cards[action],p,r);return true}
+  if(typeof action!=='number'||!pending.cards[action])return false;let {to,cards,incoming}=pending;g.pending=null;prepareTile(g,to,cards[action],p,r,incoming);return true}
 
  if(action==='takeObject')return receiveObject(g,p,g.map[p.pos]);
  if(action==='pickup'){if(g.map[p.pos]?.item!=='empty')return false;return pickupWeapon(g,p,g.map[p.pos])}
  if(action==='heal'){if(g.map[p.pos]?.type!=='fountain'||p.hp>=MAX_HP)return false;heal(g,p);return true}
  if(action==='end'){advance(g);return true}
  let m=moves(g).find(m=>m.to===action);if(!m||p.energy<=0)return false;
- if(m.unknown){let a=card(g,r,m.to,opposite(p.pos,m.d),0);if(has(p,'vision')&&g.tilePool.length>1){g.pending={kind:'vision',to:m.to,cards:[a,card(g,r,m.to,opposite(p.pos,m.d),1)]};return true}place(g,m.to,a,p,r)}
+ if(m.unknown){
+  const incoming=opposite(p.pos,m.d),a=card(g,r,m.to,incoming);
+  if(has(p,'vision')&&g.tilePool.length>1){g.pending={kind:'vision',to:m.to,incoming,cards:[a,card(g,r,m.to,incoming,1)]};return true}
+  prepareTile(g,m.to,a,p,r,incoming);
+ }
  else {if(m.portal){log(g,p.name+' teleportiert zu Portal '+g.map[m.to].portalNumber+'.');if(g.visual&&g.event)g.event.teleport=true;}enter(g,m.to,p,r);}return true
 }
 // A global deadlock is different from a hero simply choosing to wait. Search
@@ -362,6 +410,7 @@ export function dragonRoute(g,p){
 }
 // Search known connections to find the nearest rewarding destination or unexplored exit.
 export function botAction(g,r,strategy='balanced'){
+ if(g.pending?.kind==='placement')return 'place';
  let p=g.players[g.turn];if(g.pending?.kind==='combat'){let difficulty=g.map[g.pending.to].difficulty,sum=g.pending.combat.sum,need=combatTarget(p,difficulty)-sum;return need<=p.runes||(sum<difficulty&&difficulty-sum<=p.runes)?'rune':'finishCombat'}
  if(p.hp<MAX_HP&&p.potions&&(p.hp<=3||strategy==='careful'))return 'drink';
  if(g.pending){if(g.pending.kind==='pickup')return 'pickup';if(g.pending.kind==='heal')return (p.hp<=3||strategy==='careful'||p.energy===0)?'heal':'continue';if(g.pending.kind==='encounter')return 'resolve';let cards=g.pending.cards;return cards[0].type==='room'?0:cards[1].type==='room'?1:cards[0].doors.length>=cards[1].doors.length?0:1}

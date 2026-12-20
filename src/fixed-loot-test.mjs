@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import {HEROES,PLAYER_COUNTS,createGame,lootCounts,monsterCards,monsterLoot,roomDeck,rng,step,createSimulationJob} from './engine.js';
 for(let n of PLAYER_COUNTS){
  const counts=lootCounts(n),cards=monsterCards(n);
- assert.equal(cards.length,24);
- assert.equal(cards.filter(c=>c.lootBonus===0).length,4);
+ assert.equal(cards.length,28);
+ assert.equal(counts.key,8);
+ assert.equal(cards.filter(c=>c.lootBonus===0).length,8);
+ assert.ok(cards.every(c=>(c.lootBonus===0)===(c.monsterId==='bone')));
+ assert.equal(counts.dagger,10-n);
  assert.equal(cards.filter(c=>c.lootBonus===1).length,counts.dagger);
  assert.equal(cards.filter(c=>c.lootBonus===2).length,counts.sword);
  assert.equal(cards.filter(c=>c.lootBonus===3).length,2*n);
@@ -13,7 +16,7 @@ for(let n of PLAYER_COUNTS){
  assert.equal(g.players.length,n);assert.equal(g.roomPool.filter(c=>c.lootBonus===3).length,2*n);
  assert.deepEqual(roomDeck(rng(123),n).filter(c=>c.item==='monster').sort((a,b)=>a.difficulty-b.difficulty||a.copy-b.copy),cards);
 }
-console.log('Fixed loot allocation verified for 2–6 players, keys always 4, doggers/swords equal, axes twice player count.');
+console.log('Fixed loot allocation verified for 2–6 players, 8 keys, equal daggers and swords, axes twice player count.');
 for(let n of PLAYER_COUNTS){
  let job=createSimulationJob(200,n,2026,'balanced'),s=job.snapshot();
  for(let i=0;i<200&&!s.done;i++){s=job.tick(5000);if(i%50===49||s.done)console.log(n+' players: '+s.finished+'/200 complete');}

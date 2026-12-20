@@ -14,6 +14,24 @@ python3 -m http.server 8000 --directory src
 
 Öffne anschließend http://localhost:8000 im Browser. Die Spielanleitung ist unter `anleitung.html` erreichbar. Der Service Worker und das Web-App-Manifest ermöglichen die Installation in kompatiblen Browsern über HTTPS oder localhost.
 
+## Vorräte und Räume
+
+Für jeden Spieler, auch für Bots, kommen drei Heiltränke und zwei Runen in den gemeinsamen Raumstapel. Jeder Held startet mit leerem Inventar. Das Limit von vier mitgeführten Gegenständen bleibt bestehen.
+
+Jede Partie enthält acht Schatztruhen, 28 normale Monster und einen Drachen. Die acht Knochenspäher tragen je einen Schlüssel. Die 20 übrigen Monster tragen Waffen. Für jede Begegnung gibt es ein Raumplättchen. Dazu kommen 47 weitere Dungeonplättchen, darunter acht Portale, acht Heilbrunnen und fünf gerade Gänge. Das Startlager liegt von Anfang an aus.
+
+## Plättchen platzieren
+
+Wähle ein erreichbares unbekanntes Feld. Die türkisfarbene Vorschau zeigt das gezogene Plättchen direkt auf der Karte. Mit **↶** und **↷** wechselst du zwischen den Ausrichtungen, die einen Weg zurück zum Ausgangsfeld haben. Gibt es nur eine passende Lage, bleiben die Pfeile deaktiviert.
+
+Erst **Platzieren** verbraucht eine Ausdauer und betritt das Feld. Bei einem Raum wird dann die Begegnung aufgedeckt. Bots wählen automatisch eine passende Ausrichtung.
+
+## Feldinfos auf der Karte
+
+Tippe auf ein Symbol oder ein Heldenporträt, um den Inhalt eines Feldes, die anwesenden Helden und offene Wege zu sehen. Das funktioniert auch auf entfernten Feldern. Solange du liest, warten die Bots. Fragezeichen bleiben bis zum Erkunden verdeckt.
+
+Bei erreichbaren Zielen kannst du im Dialog einen Zug auslösen. Für einen direkten Zug tippe neben das Symbol auf die goldene Feldfläche.
+
 ## Spielende
 
 Nach dem Drachensieg bleibt der Dialog mit dem letzten Kampfwurf und der Endwertung offen. **Zum Spielfeld** oder die Esc-Taste schließt ihn. Mit **Spielende** lässt er sich erneut öffnen. Die Rubintruhe zählt 1,5 zum Truhenwert. Bei gleichem Höchstwert teilen sich die Helden den Sieg.
@@ -46,6 +64,7 @@ npm test
 - `src/index.html` – Spiel und Simulation
 - `src/engine.js` – gemeinsame Spiellogik für Menschen und Bots
 - `src/app.js` – Benutzeroberfläche
+- `src/tile-info.js` – Kartensymbole und Feldinfos
 - `src/dice.js` – Würfelsimulation und interaktives Punktdiagramm
 - `src/skill-dialog.js` – Fähigkeitserklärungen
 - `src/sim-worker.js` – Simulation im Hintergrund

@@ -9,6 +9,7 @@ function setup(keys,energy=4,newRoom=false){
 }
 for(const newRoom of [false,true]){
  let {g,r,p}=setup(1,4,newRoom);step(g,'1,0',r);
+ if(newRoom)assert.ok(step(g,'place',r));
  assert.equal(g.pending,null);assert.equal(p.keys,0);assert.equal(p.chests,1);assert.ok(p.score>=1);assert.equal(g.map['1,0'].item,'empty');assert.equal(g.turn,1);assert.equal(g.event.chestOpened,true);
 }
 {
