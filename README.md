@@ -39,14 +39,9 @@ Bei erreichbaren Zielen kannst du im Dialog einen Zug auslösen. Für einen dire
 
 Nach dem Drachensieg bleibt der Dialog mit dem letzten Kampfwurf und der Endwertung offen. **Zum Spielfeld** oder die Esc-Taste schließt ihn. Mit **Spielende** lässt er sich erneut öffnen. Die Rubintruhe zählt 1,5 zum Truhenwert. Bei gleichem Höchstwert teilen sich die Helden den Sieg.
 
-<details>
-<summary>Illustration des besiegten Drachen</summary>
+## Illustrationen
 
-Die integrierte Bildgenerierung hat die Illustration für `src/assets/dragon-defeated.webp` mit `src/assets/encounters.png` als Vorlage erstellt.
-
-> Ein einzelnes, breites 2:1-Panoramabild für den Spielende-Dialog. Zeige den schwarzen Horndrachen aus dem linken unteren Referenzbild besiegt am Boden der gotischen Ruine. Der mächtige Kopf liegt seitlich mit geschlossenen Augen auf den Steinplatten im Vordergrund, Flügel und Klauen sind schlaff ausgestreckt. Detaillierte Fantasy-Malerei wie die Vorlage, goldenes Streiflicht auf dunklen Schuppen, kühler Nebel und letzte Funken. Keine Schrift, kein Rahmen, keine Collage, keine anderen Figuren, kein Blut.
-
-</details>
+Helden, Gegner, Begegnungen, Heilbrunnen, App-Symbole und das Bild im Spielende-Dialog folgen einem Papierschnitt-Stil. Garrons ausgewähltes Porträt war die Vorlage für die Bildserie. Die Grafik für den besiegten Drachen liegt in `src/assets/dragon-defeated-paper.webp`.
 
 ## Würfelsimulation
 

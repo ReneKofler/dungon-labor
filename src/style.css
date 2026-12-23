@@ -91,7 +91,7 @@
 .mini-middle.mini-room{width:24px;height:23px;border-radius:4px;border:1px solid #e4d1aa}
 
 /* Original legendary hero paintings. The four portraits share a single 2×2 atlas. */
-.portrait{background-image:url("assets/hero-portraits.png")!important;background-size:200% 200%!important;background-repeat:no-repeat!important}
+.portrait{background-image:url("assets/hero-portraits-paper.webp")!important;background-size:200% 200%!important;background-repeat:no-repeat!important}
 .portrait.hero-garron{background-position:0 0!important}
 .portrait.hero-lyra{background-position:100% 0!important}
 .portrait.hero-veyra{background-position:0 100%!important}
@@ -117,7 +117,7 @@
 /* An encounter is revealed and resolved as a separate illustrated card. */
 .encounter-panel{display:flex;align-items:center;gap:15px;margin:12px 0;padding:13px;border:1px solid #8a7952;border-radius:12px;background:linear-gradient(115deg,#26343a,#19232c);min-height:150px}
 .encounter-art,.encounter-back{width:136px;aspect-ratio:1;flex:0 0 136px;position:relative;border:2px solid #bca064;border-radius:11px;overflow:hidden;background-color:#292c28;box-shadow:0 7px 17px #0005}
-.encounter-art{background-image:url("assets/encounters.png");background-size:200% 200%;background-repeat:no-repeat;animation:draw-encounter .55s ease-out}
+.encounter-art{background-image:url("assets/encounters-paper.webp");background-size:200% 200%;background-repeat:no-repeat;animation:draw-encounter .55s ease-out}
 .encounter-beast{background-position:0 0}.encounter-guardian{background-position:100% 0}.encounter-dragon{background-position:0 100%}.encounter-chest{background-position:100% 100%}
 .encounter-back{display:grid;place-items:center;isolation:isolate;background:radial-gradient(circle,#534a34,#282c2a 60%,#121a20)}
 .encounter-back:before{content:"";position:absolute;inset:8px;border:1px solid #a68e58;border-radius:6px;box-shadow:inset 0 0 10px #d1ad6140;transform:rotate(0deg)}
@@ -140,7 +140,7 @@
 .map-tile.fountain .junction-floor.room-floor{background:radial-gradient(circle,#98e4eb,#3b8795 68%,#1d4b58 72%);box-shadow:0 0 12px #63d3de88;border-radius:50%;border:2px solid #9de8e9}
 .map-tile.fountain.valid{background:radial-gradient(circle,#50858a,#6a5732 85%)!important}
 .healing-panel{background:linear-gradient(115deg,#25444b,#17282f);border-color:#64a7ae}
-.fountain-art{width:136px;aspect-ratio:1;flex:0 0 136px;border:2px solid #86d6de;border-radius:11px;background:url("assets/fountain.png") center/cover no-repeat;box-shadow:0 0 15px #70dae144}
+.fountain-art{width:136px;aspect-ratio:1;flex:0 0 136px;border:2px solid #86d6de;border-radius:11px;background:url("assets/fountain-paper.webp") center/cover no-repeat;box-shadow:0 0 15px #70dae144}
 .healing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .healing-actions .primary{background:#9cded7;border-color:#9cded7;color:#152f32}.healing-actions .primary:hover{background:#b4f2e9}
 @media(max-width:500px){.fountain-art{width:106px;flex-basis:106px}.healing-actions button{font-size:13px;padding:8px 10px}}
@@ -156,7 +156,7 @@
 .brand-link{color:inherit;text-decoration:none}
 .manual-main{max-width:1180px}.manual-hero{display:grid;grid-template-columns:1.2fr .8fr;min-height:320px;overflow:hidden;border:1px solid #536059;border-radius:15px;background:#1a2730;margin-bottom:28px}
 .manual-hero>div:first-child{padding:clamp(20px,4vw,48px);align-self:center}.manual-hero h1{font-size:clamp(40px,6vw,65px)}.manual-hero p{font-size:17px}
-.manual-hero-art{background-image:url("assets/encounters.png");background-size:200% 200%;background-repeat:no-repeat;min-height:320px;aspect-ratio:1/1}
+.manual-hero-art{background-image:url("assets/encounters-paper.webp");background-size:200% 200%;background-repeat:no-repeat;min-height:320px;aspect-ratio:1/1}
 .manual-meta{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.manual-meta span{padding:5px 9px;background:#26353f;border:1px solid #45565e;border-radius:6px;color:#c5d2d3;font-size:13px;font-weight:600}
 .manual-cta{display:inline-block;background:var(--accent);color:#24251e;text-decoration:none;padding:11px 18px;font-weight:800;border-radius:8px}
 .manual-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}.manual-toc{display:grid;gap:3px;position:sticky;top:105px;border:1px solid var(--line);border-radius:11px;padding:18px;background:var(--panel)}.manual-toc strong{margin-bottom:8px;color:var(--accent)}.manual-toc a{padding:7px 8px;text-decoration:none;color:#b9c9cc;border-radius:6px;font-size:14px}.manual-toc a:hover{color:var(--accent);background:#26353f}
@@ -165,10 +165,10 @@
 .manual-values{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.manual-values>div{background:#101b22;border:1px solid var(--line);border-radius:8px;display:grid;gap:3px;text-align:center;padding:12px;font-size:15px;color:#b9c9cc}.manual-values span{font-size:25px}.manual-values strong{color:var(--accent);font-size:30px}
 .example-score{border-left:3px solid #baa061;background:#141e25;padding:12px 14px}.example-score p{margin:4px 0}
 .manual-steps{display:grid;gap:12px;margin:15px 0}.manual-steps>div{display:flex;align-items:flex-start;gap:12px}.manual-steps b{flex:0 0 29px;height:29px;display:grid;place-items:center;background:#eac67e;border-radius:50%;color:#212a26}.manual-steps p{margin:3px 0}.turn-list li{margin:5px 0}
-.manual-encounters{display:grid;grid-template-columns:1fr 1fr;gap:12px}.manual-encounters article,.manual-heroes article{border:1px solid #3c5059;border-radius:10px;overflow:hidden;background:#142028}.manual-encounters article>div:last-child{padding:12px 15px}.manual-art{width:100%;aspect-ratio:1;background-image:url("assets/encounters.png");background-size:200% 200%;background-repeat:no-repeat}.manual-encounters h3,.manual-heroes h3{margin:0 0 7px;color:var(--accent)}
+.manual-encounters{display:grid;grid-template-columns:1fr 1fr;gap:12px}.manual-encounters article,.manual-heroes article{border:1px solid #3c5059;border-radius:10px;overflow:hidden;background:#142028}.manual-encounters article>div:last-child{padding:12px 15px}.manual-art{width:100%;aspect-ratio:1;background-image:url("assets/encounters-paper.webp");background-size:200% 200%;background-repeat:no-repeat}.manual-encounters h3,.manual-heroes h3{margin:0 0 7px;color:var(--accent)}
 .manual-table-scroll{overflow:auto}.manual-table{width:100%;border-collapse:collapse;min-width:510px;text-align:right;font-size:14px}.manual-table th,.manual-table td{border-bottom:1px solid var(--line);padding:11px 9px}.manual-table thead th{background:#101b22;color:#eac67e;font-size:13px;white-space:nowrap}.manual-table th:first-child{text-align:left}.manual-table tbody tr:nth-child(even){background:#152129}
 .formula-card{border:1px solid #796949;background:#352f25;border-radius:8px;padding:13px;text-align:center;font-weight:700;color:#eac67e;margin-bottom:14px}.formula-card b{color:#fff3d4;margin:0 4px}
-.manual-health{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin:15px 0}.manual-health span{color:#f18a86;font-size:28px;letter-spacing:3px}.manual-fountain,.manual-dragon{display:grid;grid-template-columns:150px 1fr;gap:15px;align-items:center;margin:15px 0}.manual-fountain>div{aspect-ratio:1;background:url("assets/fountain.png") center/cover;border-radius:8px;border:1px solid #77c1c9}.manual-dragon>.manual-art{border-radius:8px;border:1px solid #ad8b59}
+.manual-health{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin:15px 0}.manual-health span{color:#f18a86;font-size:28px;letter-spacing:3px}.manual-fountain,.manual-dragon{display:grid;grid-template-columns:150px 1fr;gap:15px;align-items:center;margin:15px 0}.manual-fountain>div{aspect-ratio:1;background:url("assets/fountain-paper.webp") center/cover;border-radius:8px;border:1px solid #77c1c9}.manual-dragon>.manual-art{border-radius:8px;border:1px solid #ad8b59}
 .manual-heroes{display:grid;width:100%;margin-inline:auto}
 .manual-heroes article{container-type:inline-size;border-color:color-mix(in srgb,var(--hero-color) 45%,var(--line))}
 .manual-portrait{aspect-ratio:1;border-bottom:1px solid var(--hero-color)}
@@ -186,10 +186,10 @@
 @media(max-width:420px){.manual-encounters{grid-template-columns:1fr}.manual-fountain,.manual-dragon{grid-template-columns:1fr}.manual-fountain>div,.manual-dragon>.manual-art{max-width:170px}.manual-hero>div:first-child{padding:20px}}
 
 /* Six new legend portraits in a separate 3-column × 2-row atlas. */
-.portrait.hero-seraphina,.portrait.hero-kael,.portrait.hero-mira,.portrait.hero-borin,.portrait.hero-aelin,.portrait.hero-thamior{background-image:url("assets/hero-portraits-2.png")!important;background-size:300% 200%!important}
+.portrait.hero-seraphina,.portrait.hero-kael,.portrait.hero-mira,.portrait.hero-borin,.portrait.hero-aelin,.portrait.hero-thamior{background-image:url("assets/hero-portraits-2-paper.webp")!important;background-size:300% 200%!important}
 .portrait.hero-seraphina{background-position:0 0!important}.portrait.hero-kael{background-position:50% 0!important}.portrait.hero-mira{background-position:100% 0!important}
 .portrait.hero-borin{background-position:0 100%!important}.portrait.hero-aelin{background-position:50% 100%!important}.portrait.hero-thamior{background-position:100% 100%!important}
-.encounter-bone,.encounter-fungus,.encounter-scorpion,.encounter-gargoyle,.encounter-sentinel,.encounter-minotaur{background-image:url("assets/monster-portraits.png")!important;background-size:300% 200%!important}
+.encounter-bone,.encounter-fungus,.encounter-scorpion,.encounter-gargoyle,.encounter-sentinel,.encounter-minotaur{background-image:url("assets/monster-portraits-paper.webp")!important;background-size:300% 200%!important}
 .encounter-bone{background-position:0 0}.encounter-fungus{background-position:50% 0}.encounter-scorpion{background-position:100% 0}.encounter-gargoyle{background-position:0 100%}.encounter-sentinel{background-position:50% 100%}.encounter-minotaur{background-position:100% 100%}
 .manual-monsters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .manual-monsters article{overflow:hidden;background:#142028;border:1px solid #3c5059;border-radius:8px}.manual-monsters article>div:last-child{padding:9px;display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;font-size:13px}.manual-monsters article span{color:#eac67e;white-space:nowrap}
