@@ -1,17 +1,17 @@
 import {diceFace} from './dice-face.js';
 import {skillButton,mountSkillDialog} from './skill-dialog.js';
 import {directionLabels,tileSymbol,tileDetails} from './tile-info.js';
-import {monster,TYPES,ITEMS,MAX_HP,MAX_OBJECTS,objectCount,dragonChance,WEAPONS,bestGroundWeapon,hero,skill,has,monsterLoot,combatTarget,createGame,near,opposite,tileGeometry,EDGES,moves,step,botAction,rng} from './engine.js';
+import {TYPES,ITEMS,MAX_HP,MAX_OBJECTS,objectCount,dragonChance,WEAPONS,bestGroundWeapon,hero,skill,has,monsterLoot,combatTarget,runePower,combatPotionCount,canStoneRest,createGame,near,opposite,tileGeometry,EDGES,moves,step,botAction,rng} from './engine.js';
 
 const BOT_SPEEDS = [1, 2, 3];
 const TURN_PAUSE_MS = 900;
-const PENDING_BOT_DELAYS = { pickup: 1300, encounter: 1800, combat: 1800 };
+const PENDING_BOT_DELAYS = { pickup: 1300, encounter: 1800, roomChoice: 1800, reroll: 1800, combat: 1800 };
 
 export function mountBoard(root, onRunning) {
  const $=id=>root.querySelector('#'+id);
  let focusPlacement=false;
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let game=null,random=null,timer=null,auto=true,lastTurn='',zoom=1,lastAnimation=0, dismissedEvent=0, toastTimer=null;
+ let game=null,random=null,timer=null,auto=true,lastTurn='',zoom=1,lastAnimation=0, dismissedEvent=0, noticeTimer=null;
  let botSpeed = 2;
  let nextTurnAt = 0;
  const chips=p=>'<div class="skill-chips">'+p.skills.map(skillButton).join('')+'</div>';
@@ -39,6 +39,7 @@ export function mountBoard(root, onRunning) {
   if (!canRunBot()) return;
 
   const manualStep = $('nextBot');
+  if (!manualStep) return;
   const turnWait = Math.max(0, Math.ceil(nextTurnAt - performance.now()));
   manualStep.disabled = turnWait > 0;
   const actionWait = auto ? botDelay() : 0;
@@ -71,7 +72,7 @@ export function mountBoard(root, onRunning) {
   const {name,icon,art,description,facts}=tileDetails(game,pos);
   const move=playerMoves(game).find(m=>m.to===pos);
   const image=art==='fountain'?'fountain-art':art?'encounter-art encounter-'+art:'';
-  const action=move?.portal?'Hierher teleportieren':'Hierher ziehen';
+  const action=move?.portal?'Hierher teleportieren':move?.wall?'Durch die Wand ziehen':'Hierher ziehen';
   openGameInfo(name,`
    <div class="tile-description">
     <div aria-hidden="true" class="tile-picture ${image}">${image?'':esc(icon)}</div>
@@ -94,7 +95,7 @@ export function mountBoard(root, onRunning) {
   const preview=g.pending?.kind==='placement'?g.pending:null;
   const map=preview?{...g.map,[preview.to]:preview.tile}:g.map;
   const moreTiles=g.tilePool.length>(preview?1:0);
-  const p=g.players[g.turn],valid=new Set(playerMoves(g).map(m=>m.to)),all=new Set(Object.keys(map));
+  const p=g.players[g.turn],valid=new Map(playerMoves(g).map(m=>[m.to,m])),all=new Set(Object.keys(map));
   if(moreTiles)for(const [pos,t] of Object.entries(map))for(const d of t.doors)all.add(near(pos,d));
   const geoms=[...all].map(pos=>({pos,...tileGeometry(pos)})),minX=Math.min(...geoms.map(t=>t.x)),maxX=Math.max(...geoms.map(t=>t.x+2)),minY=Math.min(...geoms.map(t=>t.y)),maxY=Math.max(...geoms.map(t=>t.y+4)),radius=57*zoom,ux=Math.sqrt(3)/2*radius,uy=radius/2,tileW=2*ux,tileH=4*uy,pad=preview?90:30;
   const w=(maxX-minX)*ux+2*pad,h=(maxY-minY)*uy+2*pad;
@@ -104,7 +105,7 @@ export function mountBoard(root, onRunning) {
   function corridors(t,card){if(!card)return '';let cx=t.x+1,cy=t.y+2;return card.doors.map(d=>{let a=t.points[d],b=t.points[(d+1)%6],dx=((a[0]+b[0])/2-cx)*ux,dy=((a[1]+b[1])/2-cy)*uy;return '<span class="corridor" style="width:'+(Math.hypot(dx,dy)+2)+'px;height:'+Math.max(13,20*zoom)+'px;transform:translateY(-50%) rotate('+Math.atan2(dy,dx)+'rad)"></span>'}).join('')+'<span class="junction-floor '+(card.type==='room'||card.type==='camp'||card.type==='fountain'?'room-floor':'')+'" style="width:'+((card.type==='room'||card.type==='camp'||card.type==='fountain'?50:23)*zoom)+'px;height:'+((card.type==='room'||card.type==='camp'||card.type==='fountain'?50:23)*zoom)+'px"></span>'}
   let e=g.event;
   const tiles=geoms.map(t=>{
-   const pos=t.pos,card=map[pos],reachable=valid.has(pos),[x,y]=loc(t.x,t.y);
+   const pos=t.pos,card=map[pos],reachable=valid.get(pos),[x,y]=loc(t.x,t.y);
    if(pos===preview?.to){
     const symbol=card.type==='room'?'?':TYPES[card.type].icon;
     return `<div class="map-tile placement-preview" data-cell="${pos}" style="left:${x}px;top:${y}px;width:${tileW}px;height:${tileH}px">
@@ -129,11 +130,11 @@ export function mountBoard(root, onRunning) {
    const info=card&&(symbol||badge)?`<button class="inner" data-tile-info="${pos}" aria-haspopup="dialog"
      aria-label="${label} – Feldinfo" title="${label} · Feldinfo öffnen" style="font-size:${26*zoom}px">
      ${symbol}${badge?`<span class="tiny${card.groundWeapons?.length?' ground-label':''}">${esc(badge)}</span>`:''}</button>`:card?'':'<span class="inner" aria-hidden="true">?</span>';
-   const move=reachable?`<button class="map-step" data-move="${pos}" aria-label="${card?'Hierher ziehen':'Erkunden'} · ${label}"></button>`:'';
+   const move=reachable?`<button class="map-step" data-move="${pos}" aria-label="${reachable.wall?'Durch die Wand ziehen':card?'Hierher ziehen':'Erkunden'} · ${label}"></button>`:'';
    return `<div class="${classes.join(' ')}" data-cell="${pos}" style="left:${x}px;top:${y}px;width:${tileW}px;height:${tileH}px">
     ${corridors(t,card)}${move}${info}</div>`;
   }).join('');
-  let tokens=g.players.map(x=>{let t=tileGeometry(x.pos),[px,py]=loc(t.x+1,t.y+2),peers=g.players.filter(z=>z.pos===x.pos),i=peers.indexOf(x),cols=Math.min(3,peers.length),rows=Math.ceil(peers.length/3),row=Math.floor(i/3),col=i%3,offset=(col-(Math.min(3,peers.length-row*3)-1)/2)*22*zoom,yOffset=(row-(rows-1)/2)*22*zoom,ts=Math.max(22,28*zoom),dx=0,dy=0;if(animate&&e?.actor===x.id&&e.from!==x.pos){let f=tileGeometry(e.from);dx=(f.x-t.x)*ux;dy=(f.y-t.y)*uy}return '<button data-tile-info="'+x.pos+'" aria-haspopup="dialog" aria-label="'+esc(x.name)+' – Feldinfo" class="map-token portrait hero-'+x.hero+' '+(x.id===g.turn&&!g.over?'turn-token':'')+(animate&&e?.actor===x.id&&(dx||dy)?' moving':'')+'" style="left:'+(px+offset-ts/2)+'px;top:'+(py+tileH*.23+yOffset-ts/2)+'px;width:'+ts+'px;height:'+ts+'px;background:'+hero(x).color+';--dx:'+dx+'px;--dy:'+dy+'px" title="'+esc(x.name)+'"><span class="token-number">'+(x.id+1)+'</span></button>'}).join('');
+  let tokens=g.players.map(x=>{let t=tileGeometry(x.pos),[px,py]=loc(t.x+1,t.y+2),peers=g.players.filter(z=>z.pos===x.pos),i=peers.indexOf(x),cols=Math.min(3,peers.length),rows=Math.ceil(peers.length/3),row=Math.floor(i/3),col=i%3,offset=(col-(Math.min(3,peers.length-row*3)-1)/2)*22*zoom,yOffset=(row-(rows-1)/2)*22*zoom,ts=Math.max(22,28*zoom),dx=0,dy=0;if(animate&&e?.actor===x.id&&e.from!==x.pos){let f=tileGeometry(e.from);dx=(f.x-t.x)*ux;dy=(f.y-t.y)*uy}return '<button data-tile-info="'+x.pos+'" aria-haspopup="dialog" aria-label="'+esc(x.name+(x.stoneForm?' · versteinert':''))+' – Feldinfo" class="map-token portrait hero-'+x.hero+' '+(x.stoneForm?' stone-form':'')+(x.id===g.turn&&!g.over?'turn-token':'')+(animate&&e?.actor===x.id&&(dx||dy)?' moving':'')+'" style="left:'+(px+offset-ts/2)+'px;top:'+(py+tileH*.23+yOffset-ts/2)+'px;width:'+ts+'px;height:'+ts+'px;background:'+hero(x).color+';--dx:'+dx+'px;--dy:'+dy+'px" title="'+esc(x.name)+'"><span class="token-number">'+(x.id+1)+'</span></button>'}).join('');
   const controls=preview?placementControls(g,loc(tileGeometry(preview.to).x+1,tileGeometry(preview.to).y)):'';
   return '<div class="map-canvas" style="width:'+w+'px;height:'+h+'px">'+tiles+edges+tokens+controls+'</div>'
  }
@@ -148,7 +149,7 @@ export function mountBoard(root, onRunning) {
  function turnObjects(g){
   if(g.over)return '';
   let p=g.players[g.turn],t=g.map[p.pos],enabled=!p.bot&&g.pending?.kind!=='placement',portals=t.type==='portal'&&!g.pending?g.portals.filter(pos=>pos!==p.pos):[];
-  return '<div class="deck-row"><span title="Verbleibende Dungeonplättchen">🧩 Plättchen <b>'+g.tilePool.length+' / '+g.tileTotal+'</b></span><span title="Noch unerforschte Räume">◆ Räume <b>'+g.roomPool.length+' / '+g.roomTotal+'</b></span><span title="Drachenstatus bzw. Wahrscheinlichkeit beim nächsten Raum">🐲 '+(g.bossPlaced?'Drache entdeckt': 'Nächster Raum: '+(dragonChance(g)*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %')+'</span>'+botSpeedControl()+'</div><div class="object-actions"><span class="active-inventory-copy">🧪 '+p.potions+' · ✦ '+p.runes+' · '+objectCount(p)+'/'+MAX_OBJECTS+' Objekte</span>'+(p.potions&&p.hp<MAX_HP?'<button id="drinkPotion" title="Ein Lebenspunkt · Zug geht weiter" '+(enabled?'':'disabled')+'>🧪 Heiltrank trinken (+1 LP)</button>':'')+(!g.pending&&['potion','rune'].includes(t.item)&&objectCount(p)<MAX_OBJECTS?'<button id="takeObject" '+(enabled?'':'disabled')+'>'+ITEMS[t.item].icon+' '+ITEMS[t.item].name+' aufnehmen</button>':'')+'</div>'+(t.type==='portal'&&!g.pending?'<div class="portal-actions"><strong>🌀 Portal '+t.portalNumber+'</strong>'+(portals.length?portals.map(pos=>'<button data-portal="'+pos+'" '+(enabled?'':'disabled')+'>Portal '+g.map[pos].portalNumber+' · 1 ⚡</button>').join(''):'<span class="muted">Entdecke ein weiteres Portal.</span>')+'</div>':'');
+  return '<div class="deck-row"><span title="Verbleibende Dungeonplättchen">🧩 Plättchen <b>'+g.tilePool.length+' / '+g.tileTotal+'</b></span><span title="Noch unerforschte Räume">◆ Räume <b>'+g.roomPool.length+' / '+g.roomTotal+'</b></span><span title="Drachenstatus bzw. Wahrscheinlichkeit beim nächsten Raum">🐲 '+(g.bossPlaced?'Drache entdeckt': 'Nächster Raum: '+(dragonChance(g)*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %')+'</span>'+botSpeedControl()+'</div><div class="object-actions"><span class="active-inventory-copy">🧪 '+p.potions+' · ✦ '+p.runes+' · '+objectCount(p)+'/'+MAX_OBJECTS+' Objekte</span>'+(canStoneRest(g)?'<button id="stoneRest" '+(enabled?'':'disabled')+'>🪨 Versteinern (auf 5 LP heilen)</button>':'')+(p.potions&&p.hp<MAX_HP?'<button id="drinkPotion" title="Ein Lebenspunkt · Zug geht weiter" '+(enabled?'':'disabled')+'>🧪 Heiltrank trinken (+1 LP)</button>':'')+(!g.pending&&['potion','rune'].includes(t.item)&&objectCount(p)<MAX_OBJECTS?'<button id="takeObject" '+(enabled?'':'disabled')+'>'+ITEMS[t.item].icon+' '+ITEMS[t.item].name+' aufnehmen</button>':'')+'</div>'+(t.type==='portal'&&!g.pending?'<div class="portal-actions"><strong>🌀 Portal '+t.portalNumber+'</strong>'+(portals.length?portals.map(pos=>'<button data-portal="'+pos+'" '+(enabled?'':'disabled')+'>Portal '+g.map[pos].portalNumber+' · 1 ⚡</button>').join(''):'<span class="muted">Entdecke ein weiteres Portal.</span>')+'</div>':'');
  }
  function placementControls(g,[x,y]){
    const pending=g.pending;
@@ -168,6 +169,19 @@ export function mountBoard(root, onRunning) {
     </div>
    </div>`;
  }
+ function combatPortraits(player,opponent){
+  return `<div class="combat-matchup">
+   <figure>
+    <div class="combat-portrait portrait hero-${player.hero}" aria-hidden="true"></div>
+    <figcaption>${esc(player.name)}</figcaption>
+   </figure>
+   <span class="combat-versus" aria-hidden="true">⚔</span>
+   <figure>
+    <div class="combat-portrait encounter-art encounter-${opponent.art}" aria-hidden="true"></div>
+    <figcaption>${esc(opponent.name)}</figcaption>
+   </figure>
+  </div>`;
+ }
  function encounterPanel(g){
   const pending=g.pending;let p=g.players[g.turn],disabled=p.bot?'disabled':'';
 
@@ -179,20 +193,62 @@ export function mountBoard(root, onRunning) {
   }
   if(!pending)return '';
   if(pending.kind==='vision')return '<div class="choose"><strong>👁️ Vorahnung</strong>'+pending.cards.map((t,i)=>'<button class="choice-card" data-choice="'+i+'" '+disabled+'>'+miniature(t)+TYPES[t.type].name+' ('+t.doors.length+' Wege)</button>').join('')+'</div>';
-  if(pending.kind==='combat'){
-   let c=pending.combat,t=g.map[pending.to],need=combatTarget(p,t.difficulty)-c.sum;
-   return '<div class="encounter-panel rune-panel"><div class="encounter-text"><h2>Runen einsetzen?</h2><div class="dice-row">'+diceFace(c.a)+diceFace(c.b)+' <span class="dice-math">+'+c.bonus+' = <b>'+c.sum+'</b> gegen '+t.difficulty+'</span></div>'+flipNotice(c)+'<p>Für einen Sieg fehlen '+need+' '+(need===1?'Punkt':'Punkte')+'. Du hast '+p.runes+' Runen. Jede verbrauchte Rune gibt +1.</p><div class="healing-actions"><button class="primary" id="useRune" '+disabled+'>✦ Rune einsetzen (+1)</button><button id="finishCombat" '+disabled+'>Ergebnis akzeptieren</button></div></div></div>';
+  if(pending.kind==='roomChoice'){
+   const choices=pending.cards.map((card,index)=>{
+    const {name,icon}=tileSymbol(card);
+    return `<button class="choice-card" data-choice="${index}" ${disabled}>${esc(icon+' '+name)}${card.difficulty?' · Stärke '+card.difficulty:''}</button>`;
+   }).join('');
+   return `<div class="encounter-panel"><div class="encounter-text">
+    <h2>Steinorakel</h2><p>Wähle die Begegnung. Die andere kommt zurück in den Raumstapel.</p>
+    <div class="healing-actions">${choices}</div>
+   </div></div>`;
   }
-  let t=g.map[pending.to],boss=t.item==='boss',kind=boss?'dragon':monster(t).art,label=boss?'Drache':monster(t).name;
-  let action='Kampf würfeln (2W6) · Zug endet';
-  return '<div class="encounter-panel encounter-reveal '+(boss?'dragon-encounter':'')+'"><div class="encounter-art encounter-'+kind+'"><span class="encounter-caption">'+label+'</span></div><div class="encounter-text"><div class="eyebrow">'+(boss?'DRACHENKAMPF':'MONSTER')+'</div><h2>'+label+'</h2>'+('<div class="encounter-strength">⚔ Kampfwert <strong>'+t.difficulty+'</strong></div><p>'+(boss?'Besiege den Drachen und erhalte die Rubintruhe im Wert von 1,5 normalen Truhen.':'Besiege das Monster, um seine feste Beute zu erhalten.')+'</p>')+(!boss?'<div class="loot-odds">'+(()=>{let loot=monsterLoot(t,g.players.length);return '<span>'+loot.icon+' '+loot.name+(loot.bonus?' +'+loot.bonus:'')+'</span>'})()+'</div>':'')+'<button class="primary" id="resolveEncounter" '+disabled+'>'+action+'</button></div></div>'
+  if(pending.kind==='reroll'){
+   const {a,b,bonus,sum}=pending.combat;
+   const tile=g.map[pending.to],target=combatTarget(p,tile.difficulty);
+   return `<div class="encounter-panel rune-panel"><div class="encounter-text">
+    <h2>Zweite Chance</h2>
+    ${combatPortraits(p,tileSymbol(tile))}
+    <div class="dice-row">${diceFace(a)}${diceFace(b)} <span class="dice-math">+${bonus} = <b>${sum}</b> · Sieg ab ${target}</span></div>
+    <p>Du kannst beide Würfel einmal neu werfen. Der neue Wurf zählt.</p>
+    <div class="healing-actions">
+     <button id="keepRoll" class="primary" ${disabled}>Wurf behalten</button>
+     <button id="rerollDice" ${disabled}>Beide Würfel neu werfen</button>
+    </div>
+   </div></div>`;
+  }
+  if(pending.kind==='combat'){
+   const c=pending.combat,t=g.map[pending.to];
+   const need=combatTarget(p,t.difficulty)-c.sum,power=runePower(p),potions=combatPotionCount(p);
+   return `<div class="encounter-panel rune-panel"><div class="encounter-text">
+    <h2>Kampfwert erhöhen?</h2>
+    ${combatPortraits(p,tileSymbol(t))}
+    <div class="dice-row">${diceFace(c.a)}${diceFace(c.b)} <span class="dice-math">+${c.bonus} = <b>${c.sum}</b> gegen ${t.difficulty}</span></div>
+    ${flipNotice(c)}
+    <p>Für einen Sieg fehlen ${need} ${need===1?'Punkt':'Punkte'}. Du hast ${p.runes} Runen${potions?' und '+potions+' Heiltränke':''}.</p>
+    <div class="healing-actions">
+     ${p.runes?`<button class="primary" id="useRune" ${disabled}>✦ Rune einsetzen (+${power})</button>`:''}
+     ${potions?`<button class="primary" id="combatPotion" ${disabled}>🧪 Heiltrank einsetzen (+1)</button>`:''}
+     <button id="finishCombat" ${disabled}>Ergebnis akzeptieren</button>
+    </div>
+   </div></div>`;
+  }
+  const tile=g.map[pending.to],boss=tile.item==='boss',opponent=tileSymbol(tile);
+  const loot=boss?null:monsterLoot(tile,g.players.length);
+  return `<div class="encounter-panel encounter-reveal ${boss?'dragon-encounter':''}"><div class="encounter-text">
+   ${combatPortraits(p,opponent)}
+   <div class="encounter-strength">⚔ Kampfwert <strong>${tile.difficulty}</strong></div>
+   <p>${boss?'Besiege den Drachen und erhalte die Rubintruhe im Wert von 1,5 normalen Truhen.':'Besiege das Monster, um seine feste Beute zu erhalten.'}</p>
+   ${loot?`<div class="loot-odds"><span>${esc(loot.icon+' '+loot.name+(loot.bonus?' +'+loot.bonus:''))}</span></div>`:''}
+   <button class="primary" id="resolveEncounter" ${disabled}>Kampf würfeln (2W6) · Zug endet</button>
+  </div></div>`;
  }
  function flipNotice(c){return c?.flip?'<div class="notice">🔄 Schicksalswende: Würfel '+c.flip.die+' von '+c.flip.from+' auf '+c.flip.to+' gedreht.</div>':''}
  function eventPanel(g,animate){let e=g.event;if(!e)return '<div class="event-panel initial"><div class="event-icon">⛺</div><div><strong>Startlager</strong><div class="muted">Die hellen Gänge zeigen alle offenen Wege. Gold markiert erreichbare Nachbarn.</div></div></div>';
-  let actor=g.players[e.actor],h=hero(actor),title=e.emergencyExit?'Notausgang freigelegt':e.rescueAdvice?'Stillstand erkannt – Drache vertreiben':e.chestOpened?'Schatztruhe geöffnet':e.chestLocked?'Verschlossene Truhe – kein Schlüssel':e.loot?.kind==='weapon'&&!e.combat?'Waffenbeute aufgenommen':e.action==='pickup'&&!e.loot?'Abgelegte Waffen entdeckt':e.healed?'♥ Geheilt – Zug beendet':e.action==='heal'?'Heilbrunnen erreicht':e.action==='choice'?'👁️ Vorahnung – wähle ein Plättchen':e.drink?'Heiltrank getrunken':e.teleport?'Portal benutzt':e.combat?(e.combat.waiting?'Runen einsetzen?':e.combat.tieWin?'Kampfeswille – Gleichstand gewonnen!':e.combat.win?'Kampf gewonnen!':e.combat.tie?'Gleichstand – kein LP verloren':'Kampf verloren!'):e.encounterDraw?'Begegnung aufgedeckt':e.reveal?'Neues Plättchen: '+TYPES[e.reveal].name:e.action==='end'?'Zug beendet':'Bewegung',item=e.item&&e.item!=='empty'?ITEMS[e.item]:null,delta=[];
+  let actor=g.players[e.actor],h=hero(actor),title=e.emergencyExit?'Notausgang freigelegt':e.rescueAdvice?'Stillstand erkannt – Drache vertreiben':e.chestPicked?'Schatztruhe mit Dietrich geöffnet':e.chestOpened?'Schatztruhe geöffnet':e.chestLocked?'Verschlossene Truhe – kein Schlüssel':e.loot?.kind==='weapon'&&!e.combat?'Waffenbeute aufgenommen':e.action==='pickup'&&!e.loot?'Abgelegte Waffen entdeckt':e.stoneRest?'🪨 Steinruhe – vollständig geheilt':e.healed?'♥ Geheilt – Zug beendet':e.action==='heal'?'Heilbrunnen erreicht':e.action==='choice'?'👁️ Vorahnung – wähle ein Plättchen':e.drink?'Heiltrank getrunken':e.teleport?'Portal benutzt':e.combat?(e.combat.waiting?'Kampfwert erhöhen?':e.combat.tieWin?'Kampfeswille – Gleichstand gewonnen!':e.combat.win?'Kampf gewonnen!':e.combat.tie?'Gleichstand – kein LP verloren':e.lastStand?'Letzter Atem – wiederbelebt':'Kampf verloren!'):e.encounterDraw?'Begegnung aufgedeckt':e.reveal?'Neues Plättchen: '+TYPES[e.reveal].name:e.action==='end'?'Zug beendet':'Bewegung',item=e.item&&e.item!=='empty'?ITEMS[e.item]:null,delta=[];
   if(e.after){for(let [key,icon,label] of [['hp','❤️','LP'],['keys','🗝️','Schlüssel'],['weapon','⚔️','Waffenbonus'],['armor','🛡️','Rüstung'],['score','💎','Truhenwert']]){let d=e.after[key]-e.before[key];if(d)delta.push('<span class="effect '+(d<0?'negative':'positive')+'">'+icon+' '+(d>0?'+':'')+d+' '+label+'</span>')}}
-  let turnEnded=g.turn!==e.actor&&!g.over;let detail=e.emergencyExit?.message||e.messages.find(m=>m.includes('besiegt')||m.includes('verliert den Kampf'))||e.messages[0]|| (e.action==='end'?'Der nächste Held ist an der Reihe.':e.action==='choice'?'Zwei zufällig gezogene Karten stehen zur Auswahl.': 'Der Held bewegt sich entlang des Gangs.');
-  return '<div class="event-panel '+(e.combat?(e.combat.win?'victory':e.combat.tie?'tie-result':'defeat'):'')+(animate?' event-new':'')+'" role="status"><div class="event-icon" style="color:'+h.color+'">'+(e.combat?(e.combat.win?'⚔️':e.combat.tie?'⚖️':'💥'):item?item.icon:e.reveal?'✦':h.icon)+'</div><div class="event-body"><div class="event-actor" style="color:'+h.color+'">'+esc(e.name)+'</div><strong>'+title+'</strong>'+(item&&!e.combat?'<div class="muted">'+item.icon+' '+item.name+'</div>':'')+(e.combat?'<div class="dice-row '+(animate?'dice-roll':'')+'">'+diceFace(e.combat.a)+' '+diceFace(e.combat.b)+' <span class="dice-math">+'+e.combat.bonus+' = <b>'+e.combat.sum+'</b> <span>gegen '+e.combat.target+'</span></span></div>'+flipNotice(e.combat):'')+'<div class="notice">'+esc(detail)+'</div>'+(e.dragonMove?'<div class="dragon-retreat-notice">🐲 '+(e.dragonMove.moved?'Der Drache ist in einen anderen Raum geflohen.':'Kein freier Raum – der Drache bleibt hier.')+' Das Spiel geht weiter.</div>':'')+(turnEnded?'<div class="turn-end-notice">Zug beendet · '+esc(g.players[g.turn].name)+' ist jetzt am Zug.</div>':'')+(e.loot?'<div class="loot-result"><span>'+e.loot.icon+'</span><div><strong>Beute: '+(e.loot.amount===2?'2 × ':'')+e.loot.name+(e.loot.bonus?' +'+e.loot.bonus:'')+'</strong><div class="muted">'+(e.loot.kind==='key'?'Öffnet eine Schatztruhe':e.loot.kind==='potion'?'Im Inventar · +1 LP':e.loot.kind==='rune'?'Im Inventar · +1 im Kampf':e.loot.equipped?'Ausgerüstet':'Liegt als Beute im Raum')+(e.loot.dropped&&e.loot.equipped?' · '+e.loot.dropped.name+' (+'+e.loot.dropped.bonus+') abgelegt':'')+'</div></div></div>':'')+(delta.length?'<div class="effects">'+delta.join('')+'</div>':'')+'</div></div>'
+  let turnEnded=g.turn!==e.actor&&!g.over;let detail=e.emergencyExit?.message||(e.lastStand&&e.messages.find(m=>m.includes('Letzter Atem')))||e.messages.find(m=>m.includes('besiegt')||m.includes('verliert den Kampf'))||e.messages[0]|| (e.action==='end'?'Der nächste Held ist an der Reihe.':e.action==='choice'?'Zwei zufällig gezogene Karten stehen zur Auswahl.': 'Der Held bewegt sich entlang des Gangs.');
+  return '<div class="event-panel '+(e.combat?(e.combat.win?'victory':e.combat.tie?'tie-result':'defeat'):'')+(animate?' event-new':'')+'" role="status"><div class="event-icon" style="color:'+h.color+'">'+(e.combat?(e.combat.win?'⚔️':e.combat.tie?'⚖️':'💥'):item?item.icon:e.reveal?'✦':h.icon)+'</div><div class="event-body"><div class="event-actor" style="color:'+h.color+'">'+esc(e.name)+'</div><strong>'+title+'</strong>'+(item&&!e.combat?'<div class="muted">'+item.icon+' '+item.name+'</div>':'')+(e.combat?combatPortraits(actor,e.combat.opponent)+'<div class="dice-row '+(animate?'dice-roll':'')+'">'+diceFace(e.combat.a)+' '+diceFace(e.combat.b)+' <span class="dice-math">+'+e.combat.bonus+' = <b>'+e.combat.sum+'</b> <span>gegen '+e.combat.target+'</span></span></div>'+flipNotice(e.combat):'')+'<div class="notice">'+esc(detail)+'</div>'+(e.dragonMove?'<div class="dragon-retreat-notice">🐲 '+(e.dragonMove.moved?'Der Drache ist in einen anderen Raum geflohen.':'Kein freier Raum – der Drache bleibt hier.')+' Das Spiel geht weiter.</div>':'')+(turnEnded?'<div class="turn-end-notice">Zug beendet · '+esc(g.players[g.turn].name)+' ist jetzt am Zug.</div>':'')+(e.loot?'<div class="loot-result"><span>'+e.loot.icon+'</span><div><strong>Beute: '+(e.loot.amount===2?'2 × ':'')+e.loot.name+(e.loot.bonus?' +'+e.loot.bonus:'')+'</strong><div class="muted">'+(e.loot.kind==='key'?'Öffnet eine Schatztruhe':e.loot.kind==='potion'?'Im Inventar · +1 LP':e.loot.kind==='rune'?'Im Inventar · +'+runePower(actor)+' im Kampf':e.loot.equipped?'Ausgerüstet':'Liegt als Beute im Raum')+(e.loot.dropped&&e.loot.equipped?' · '+e.loot.dropped.name+' (+'+e.loot.dropped.bonus+') abgelegt':'')+'</div></div></div>':'')+(delta.length?'<div class="effects">'+delta.join('')+'</div>':'')+'</div></div>'
  }
  function center(pos=game.players[game.turn].pos){if(typeof pos!=='string')pos=game.players[game.turn].pos;let v=$('viewport');let t=v?.querySelector('[data-cell="'+pos+'"]');if(t){v.scrollLeft=t.offsetLeft+t.offsetWidth/2-v.clientWidth/2;v.scrollTop=t.offsetTop+t.offsetHeight/2-v.clientHeight/2}}
  function doAction(action){
@@ -203,51 +259,117 @@ export function mountBoard(root, onRunning) {
   focusPlacement=!wasPlacing&&game.pending?.kind==='placement';
   draw();
  }
- const victoryDialog=$('victory');
  function restartExpedition(){
   if(!game.over&&!confirm('Laufende Expedition beenden?'))return;
-  victoryDialog.close();
   clearTimeout(timer);
-  clearTimeout(toastTimer);
+  clearTimeout(noticeTimer);
   game=null;
+  $('game').classList.remove('world-scene-active');
   $('game').replaceChildren();
   onRunning(false);
  }
- $('victoryBoard').onclick=()=>victoryDialog.close();
- $('victoryRestart').onclick=restartExpedition;
-
- function showVictory(winnerText,score){
-  const slayer=game.players[game.dragonSlayer];
-  const combat=game.event.combat;
-  $('victoryStory').textContent=slayer.name+' hat den Drachen besiegt und erhält die Rubintruhe (+1,5).';
-  $('victoryRoll').innerHTML=diceFace(combat.a)+diceFace(combat.b)+
-   '<span class="dice-math">+'+combat.bonus+' = <b>'+combat.sum+'</b> <span>gegen '+combat.target+'</span></span>';
-  $('victoryWinner').textContent=winnerText;
-  $('victoryScore').textContent='Höchster Truhenwert '+score.toLocaleString('de-DE')+' · Runde '+game.round;
-  victoryDialog.showModal();
+ function victoryScene(winnerText,score){
+  const slayer=game.players[game.dragonSlayer],combat=game.event.combat;
+  return `<div class="victory-content">
+   <h2 id="victoryTitle">Spielende</h2>
+   <p id="victoryStory">${esc(slayer.name)} hat den Drachen besiegt und erhält die Rubintruhe (+1,5).</p>
+   ${combatPortraits(slayer,combat.opponent)}
+   <div class="dice-row" id="victoryRoll">${diceFace(combat.a)}${diceFace(combat.b)}
+    <span class="dice-math">+${combat.bonus} = <b>${combat.sum}</b> <span>gegen ${combat.target}</span></span>
+   </div>
+   <strong id="victoryWinner">${esc(winnerText)}</strong>
+   <p id="victoryScore">Höchster Truhenwert ${score.toLocaleString('de-DE')} · Runde ${game.round}</p>
+   <div class="victory-actions">
+    <button id="continueScene">Zum Spielfeld</button>
+    <button id="restart" class="primary">Neue Expedition</button>
+   </div>
+  </div>`;
+ }
+ function botToggle(){
+  return '<button id="toggleAuto">'+(auto?'Bots pausieren':'Bots fortsetzen')+'</button>';
+ }
+ function botControls(){
+  return botToggle()+'<button class="primary" id="nextBot">Bot-Aktion</button>';
+ }
+ function showWorldScene(scene,phase,content,botTurn){
+  const entering=scene.hidden||scene.dataset.phase!==phase;
+  const previousFocus=document.activeElement?.id;
+  $('turnActions')?.replaceChildren();
+  $('turnDetails')?.replaceChildren();
+  $('game').classList.add('world-scene-active');
+  scene.dataset.phase=phase;
+  scene.hidden=false;
+  scene.innerHTML=content;
+  if($('continueScene'))$('continueScene').onclick=()=>{
+   dismissedEvent=game.event.id;
+   draw();
+  };
+  if($('restart'))$('restart').onclick=restartExpedition;
+  bindActionControls();
+  if(entering&&!root.hidden)scene.focus();
+  else if(previousFocus)$(previousFocus)?.focus({preventScroll:true});
+  if(phase==='result'&&auto&&botTurn&&game.players[game.event.actor].bot){
+   timer=setTimeout(()=>$('continueScene')?.click(),botDelay());
+  }
  }
  function draw(force=false){clearTimeout(timer);let animate=!!game.event&&game.event.id!==lastAnimation;if(animate)lastAnimation=game.event.id;let p=game.players[game.turn],h=hero(p),max=Math.max(...game.players.map(x=>x.score)),winners=game.players.filter(x=>x.score===max),turnKey=game.round+':'+game.turn+':'+p.pos,old=$('viewport'),actorChanged=lastTurn.split(':')[1]!==String(game.turn),previousTile=old?.querySelector('[data-cell="'+(lastTurn.split(':').slice(2).join(':')||p.pos)+'"]'),anchor=previousTile?[previousTile.offsetLeft-old.scrollLeft,previousTile.offsetTop-old.scrollTop]:null,scroll=old?[old.scrollLeft,old.scrollTop]:null;
   const victory=game.over&&game.endReason==='dragon';
   const winnerText=winners.length===1?winners[0].name+' gewinnt':winners.map(p=>p.name).join(' & ')+' teilen sich den Sieg';
   const placing=game.pending?.kind==='placement';
-  const encounter=placing?'':encounterPanel(game),event=game.event,notable=event&&(event.emergencyExit||event.rescueAdvice||event.combat||event.loot||event.chestOpened||event.chestLocked||event.healed||event.drink||event.teleport||event.encounterDraw||event.dragonMove),showToast=!game.pending&&!victory&&notable&&event.id!==dismissedEvent;
-  const overlay=placing?'':game.pending?'<div class="board-dialog" role="dialog" aria-label="Begegnung">'+encounter+'</div>':showToast?'<div class="board-toast"><button id="dismissEvent" aria-label="Meldung schließen">×</button>'+eventPanel(game,animate)+'</div>':'';
+  const encounter=placing?'':encounterPanel(game),event=game.event;
+  const showResult=!game.pending&&!victory&&event?.combat&&event.id!==dismissedEvent;
+  const showVictory=victory&&event.id!==dismissedEvent;
+  const gameRoot=$('game');
+  if(!$('worldScene'))gameRoot.insertAdjacentHTML('afterbegin','<section id="worldScene" class="world-scene" aria-label="Spielszene" tabindex="-1" hidden></section>');
+  const scene=$('worldScene');
+  if(showVictory){
+   showWorldScene(scene,'victory',victoryScene(winnerText,max),p.bot);
+   return;
+  }
+  if(game.pending&&!placing){
+   const actions=`<div class="world-actions">${turnObjects(game)}${p.bot?`<div class="actionbar">${botControls()}</div>`:''}</div>`;
+   showWorldScene(scene,game.pending.kind,encounter+actions,p.bot);
+   return;
+  }
+  if(showResult){
+   const actions=`<div class="world-actions">
+    <button class="primary" id="continueScene">Zum Spielfeld</button>
+    ${p.bot?botToggle():''}
+   </div>`;
+   showWorldScene(scene,'result',eventPanel(game,animate)+actions,p.bot);
+   return;
+  }
+  const returning=!scene.hidden;
+  scene.hidden=true;
+  scene.replaceChildren();
+  gameRoot.classList.remove('world-scene-active');
+  const notable=event&&(event.emergencyExit||event.rescueAdvice||event.loot||event.chestOpened||event.chestLocked||event.healed||event.drink||event.teleport||event.encounterDraw||event.dragonMove);
+  const showNotice=!game.pending&&!victory&&notable&&event.id!==dismissedEvent;
   let html=
-  '<div class="board-layout"><div class="panel map-panel"><div id="turnSummary" class="turn-head"><h2>'+(game.over?(game.endReason!=='dragon'?'Partie ohne bestätigten Drachensieg':'🏆 '+esc(winnerText)):h.icon+' '+esc(p.name)+' ist am Zug')+'</h2><span class="muted">Runde '+game.round+' · '+Object.keys(game.map).length+' Plättchen</span></div><div id="turnEnergy" class="turn-head stable-energy"><div class="turn-meter">Ausdauer '+Array.from({length:p.maxEnergy||4},(_,i)=>'<b class="'+(i>=p.energy?'off':'')+'">⚡</b>').join('')+'</div></div>'+'<div id="mapTools" class="map-tools"><button id="center" title="Aktiven Helden zentrieren">Zentrieren</button>'+'<button id="findDragon" '+(!game.over&&Object.values(game.map).some(t=>t.item==='boss')?'':'disabled')+'>🐲 Drache</button>'+'<button id="minus" '+(zoom<=.6?'disabled':'')+'>−</button><button id="plus" '+(zoom>=1.4?'disabled':'')+'>+</button><span class="muted">'+Math.round(zoom*100)+' %</span></div><div class="map-stage"><div id="viewport" class="map-viewport">'+tileMap(game,animate)+'</div><div id="boardOverlay" class="board-overlay">'+overlay+'</div></div><div class="map-legend"><button class="legend-info" data-map-legend title="Helle Fläche: Gang · Gold: begehbar · ⛲ Heilquelle · 🌀 Portal · ⚔ Abgelegte Waffen · ? unerforscht">ⓘ Kartenlegende</button></div><div id="turnActions" class="actionbar"><button id="restart">Neue Expedition</button>'+(game.over?(victory?'<button class="primary" id="showVictory">Spielende</button>':''):p.bot?'<button id="toggleAuto">'+(auto?'Bots pausieren':'Bots fortsetzen')+'</button><button class="primary" id="nextBot">Bot-Aktion</button>':'<button class="primary" id="end" '+(game.pending?'disabled':'')+'>Zug beenden</button>')+'</div><div id="turnDetails">'+turnObjects(game)+(!game.pending?encounter:'')+'</div></div><div id="teamPanel" class="panel"><div class="team-heading"><h2>Expeditionsteam</h2><button data-game-log title="Spielverlauf anzeigen">☷ Verlauf</button></div><div class="scores">'+game.players.map(compactPlayer).join('')+'</div></div></div>';
-  if(!old){$('game').innerHTML=html}else{
+  '<div class="board-layout"><div class="panel map-panel"><div id="turnSummary" class="turn-head"><h2>'+(game.over?(game.endReason!=='dragon'?'Partie ohne bestätigten Drachensieg':'🏆 '+esc(winnerText)):h.icon+' '+esc(p.name)+' ist am Zug')+'</h2><span class="muted">Runde '+game.round+' · '+Object.keys(game.map).length+' Plättchen</span></div><div id="turnEnergy" class="turn-head stable-energy"><div class="turn-meter">Ausdauer '+Array.from({length:p.maxEnergy||4},(_,i)=>'<b class="'+(i>=p.energy?'off':'')+'">⚡</b>').join('')+'</div></div>'+'<div id="mapTools" class="map-tools"><button id="center" title="Aktiven Helden zentrieren">Zentrieren</button>'+'<button id="findDragon" '+(!game.over&&Object.values(game.map).some(t=>t.item==='boss')?'':'disabled')+'>🐲 Drache</button>'+'<button id="minus" '+(zoom<=.6?'disabled':'')+'>−</button><button id="plus" '+(zoom>=1.4?'disabled':'')+'>+</button><span class="muted">'+Math.round(zoom*100)+' %</span></div><div class="map-stage"><div id="viewport" class="map-viewport" tabindex="-1">'+tileMap(game,animate)+'</div></div><div class="map-legend"><button class="legend-info" data-map-legend title="Helle Fläche: Gang · Gold: begehbar · ⛲ Heilquelle · 🌀 Portal · ⚔ Abgelegte Waffen · ? unerforscht">ⓘ Kartenlegende</button></div><div id="turnActions" class="actionbar"><button id="restart">Neue Expedition</button>'+(game.over?(victory?'<button class="primary" id="showVictory">Spielende</button>':''):p.bot?botControls():'<button class="primary" id="end" '+(game.pending?'disabled':'')+'>Zug beenden</button>')+'</div><div id="turnDetails">'+turnObjects(game)+(!game.pending?encounter:'')+(showNotice?'<div id="turnNotice">'+eventPanel(game,animate)+'</div>':'')+'</div></div><div id="teamPanel" class="panel"><div class="team-heading"><h2>Expeditionsteam</h2><button data-game-log title="Spielverlauf anzeigen">☷ Verlauf</button></div><div class="scores">'+game.players.map(compactPlayer).join('')+'</div></div></div>';
+  if(!old){gameRoot.insertAdjacentHTML('beforeend',html)}else{
    const fresh=document.createElement('template');fresh.innerHTML=html;
-   for(const id of ['turnSummary','turnEnergy','mapTools','viewport','boardOverlay','turnActions','turnDetails','teamPanel']){let next=fresh.content.querySelector('#'+id);$(id).replaceChildren(...next.childNodes)}
+   for(const id of ['turnSummary','turnEnergy','mapTools','viewport','turnActions','turnDetails','teamPanel']){let next=fresh.content.querySelector('#'+id);$(id).replaceChildren(...next.childNodes)}
   }
   let v=$('viewport');
   if(placing)center(game.pending.to);
-  else if(force||!old||actorChanged)center();else if(scroll){
+  else if(force||returning||!old||actorChanged)center();else if(scroll){
    let anchorTile=v.querySelector('[data-cell="'+lastTurn.split(':').slice(2).join(':')+'"]');
    v.scrollLeft=anchor&&anchorTile?anchorTile.offsetLeft-anchor[0]:scroll[0];v.scrollTop=anchor&&anchorTile?anchorTile.offsetTop-anchor[1]:scroll[1];
    let t=v.querySelector('[data-cell="'+p.pos+'"]');if(t&&(t.offsetLeft<v.scrollLeft+8||t.offsetTop<v.scrollTop+8||t.offsetLeft+t.offsetWidth>v.scrollLeft+v.clientWidth-8||t.offsetTop+t.offsetHeight>v.scrollTop+v.clientHeight-8))center();
   }lastTurn=turnKey;
-  if(animate){clearTimeout(toastTimer);if(showToast){let id=event.id;toastTimer=setTimeout(()=>{if(game?.event?.id===id){dismissedEvent=id;let toast=$('boardOverlay')?.querySelector('.board-toast');toast?.remove()}},4200)}}
-  if($('dismissEvent'))$('dismissEvent').onclick=()=>{dismissedEvent=event.id;$('boardOverlay').replaceChildren();clearTimeout(toastTimer)};
-  root.querySelectorAll('[data-choice]:not(:disabled)').forEach(b=>b.onclick=()=>doAction(+b.dataset.choice));
+  if(returning)v.focus({preventScroll:true});
+  if(animate){
+   clearTimeout(noticeTimer);
+   if(showNotice){
+    const id=event.id;
+    noticeTimer=setTimeout(()=>{
+     if(game?.event?.id!==id)return;
+     dismissedEvent=id;
+     $('turnNotice')?.remove();
+    },4200);
+   }
+  }
   if(placing){
    for(const action of ['rotateLeft','rotateRight','place']){
     $(action).onclick=()=>{
@@ -262,15 +384,17 @@ export function mountBoard(root, onRunning) {
   }
   $('center').onclick=()=>center();if($('findDragon'))$('findDragon').onclick=()=>center(Object.keys(game.map).find(k=>game.map[k].item==='boss'));$('minus').onclick=()=>{zoom=Math.max(.6,zoom-.2);draw(true)};$('plus').onclick=()=>{zoom=Math.min(1.4,zoom+.2);draw(true)};
   $('restart').onclick=restartExpedition;
-  if(victory){
-   $('showVictory').onclick=()=>showVictory(winnerText,max);
-   if(!root.hidden&&event.id!==dismissedEvent){
-    dismissedEvent=event.id;
-    showVictory(winnerText,max);
-   }
-  }
+  if(victory)$('showVictory').onclick=()=>{dismissedEvent=0;draw()};
+  bindActionControls();
+ }
+ function bindActionControls(){
+  root.querySelectorAll('[data-choice]:not(:disabled)').forEach(b=>b.onclick=()=>doAction(+b.dataset.choice));
+  if($('stoneRest'))$('stoneRest').onclick=()=>doAction('stoneRest');
   if($('healFountain'))$('healFountain').onclick=()=>doAction('heal');if($('continueFountain'))$('continueFountain').onclick=()=>doAction('continue');
-  if($('drinkPotion'))$('drinkPotion').onclick=()=>doAction('drink');if($('takeObject'))$('takeObject').onclick=()=>doAction('takeObject');if($('useRune'))$('useRune').onclick=()=>doAction('rune');if($('finishCombat'))$('finishCombat').onclick=()=>doAction('finishCombat');root.querySelectorAll('[data-portal]:not(:disabled)').forEach(b=>b.onclick=()=>doAction(b.dataset.portal));
+  if($('keepRoll'))$('keepRoll').onclick=()=>doAction('keepRoll');
+ if($('rerollDice'))$('rerollDice').onclick=()=>doAction('reroll');
+ if($('combatPotion'))$('combatPotion').onclick=()=>doAction('combatPotion');
+ if($('drinkPotion'))$('drinkPotion').onclick=()=>doAction('drink');if($('takeObject'))$('takeObject').onclick=()=>doAction('takeObject');if($('useRune'))$('useRune').onclick=()=>doAction('rune');if($('finishCombat'))$('finishCombat').onclick=()=>doAction('finishCombat');root.querySelectorAll('[data-portal]:not(:disabled)').forEach(b=>b.onclick=()=>doAction(b.dataset.portal));
   if($('pickupWeapon'))$('pickupWeapon').onclick=()=>doAction('pickup');if($('continuePickup'))$('continuePickup').onclick=()=>doAction('continue');
   if($('end'))$('end').onclick=()=>doAction('end');if($('resolveEncounter'))$('resolveEncounter').onclick=()=>doAction('resolve');
   const speedControl = $('botSpeed');
@@ -278,9 +402,9 @@ export function mountBoard(root, onRunning) {
    botSpeed = Number(speedControl.value);
    scheduleBot();
   };
+  if ($('toggleAuto')) $('toggleAuto').onclick = () => { auto = !auto; draw(); };
   if ($('nextBot')) {
    $('nextBot').onclick = botStep;
-   $('toggleAuto').onclick = () => { auto = !auto; draw(); };
    scheduleBot();
   }
  }
@@ -295,13 +419,13 @@ export function mountBoard(root, onRunning) {
    lastTurn='';
    lastAnimation=0;
    dismissedEvent=0;
-   clearTimeout(toastTimer);
+   clearTimeout(noticeTimer);
    onRunning(true);
    $('game').hidden=false;
    draw(true);
    window.scrollTo(0,0);
   },
   show() { if(game)draw(true); },
-  destroy() { clearTimeout(timer); clearTimeout(toastTimer); }
+  destroy() { clearTimeout(timer); clearTimeout(noticeTimer); }
  };
 }

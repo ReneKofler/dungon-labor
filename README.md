@@ -1,6 +1,6 @@
 # Dungeon-Labor
 
-Ein eigenständiges, browserbasiertes Fantasy-Dungeon-Brettspiel für 2–6 Menschen und Bots, mit Hexagon-Spielfeld, zehn Helden, 20 Fähigkeiten und einer Monte-Carlo-Simulation zur Spielbalance.
+Ein eigenständiges, browserbasiertes Fantasy-Dungeon-Brettspiel für 2–6 Menschen und Bots, mit Hexagon-Spielfeld, elf Helden, 22 Fähigkeiten und einer Monte-Carlo-Simulation zur Spielbalance.
 
 **Stand:** Regelstand 26.
 

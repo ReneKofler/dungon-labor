@@ -9,10 +9,10 @@ function attack(a,b,difficulty=7,boss=false,init=()=>{}){
 }
 {
  const {g,p}=attack(1,2);
- assert.deepEqual(g.event.combat.flip,{die:1,from:1,to:6});assert.equal(g.event.combat.sum,9);assert.equal(g.event.combat.win,true);assert.equal(p.keys,1);
+ assert.deepEqual(g.event.combat.flip,{die:1,from:1,to:6});assert.equal(g.event.combat.sum,8);assert.equal(g.event.combat.win,true);assert.equal(p.keys,1);
 }
 {
- const {g}=attack(6,5);assert.equal(g.event.combat.flip,null);assert.equal(g.event.combat.sum,12);
+ const {g}=attack(6,5);assert.equal(g.event.combat.flip,null);assert.equal(g.event.combat.sum,11);
 }
 {
  const {g}=attack(2,1);assert.deepEqual(g.event.combat.flip,{die:2,from:1,to:6});assert.equal(g.event.combat.win,true);

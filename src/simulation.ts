@@ -17,7 +17,7 @@ type Result = Record<Group, Stat[]> & {
 
 const groups = [
   { id: 'heroes', label: 'Helden', hint: 'Jeder Held behält seine eigenen zwei festen Fähigkeiten.' },
-  { id: 'pairs', label: 'Feste Kombinationen', hint: 'Die zehn festen Kombinationen entsprechen den zehn Helden.' },
+  { id: 'pairs', label: 'Feste Kombinationen', hint: 'Jeder Held hat eine feste Kombination aus zwei Fähigkeiten.' },
   { id: 'skills', label: 'Fähigkeiten', hint: 'Die Fähigkeiten eines Helden werden gemeinsam eingesetzt. Beide haben daher dieselbe Gewinnquote.' },
 ] as const;
 

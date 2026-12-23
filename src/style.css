@@ -122,7 +122,6 @@
 .encounter-back{display:grid;place-items:center;isolation:isolate;background:radial-gradient(circle,#534a34,#282c2a 60%,#121a20)}
 .encounter-back:before{content:"";position:absolute;inset:8px;border:1px solid #a68e58;border-radius:6px;box-shadow:inset 0 0 10px #d1ad6140;transform:rotate(0deg)}
 .encounter-back span{position:absolute;font-size:72px;color:#b29c67;opacity:.5}.encounter-back strong{font-family:Georgia,serif;font-size:44px;color:#f5dc9b;z-index:2}
-.encounter-caption{position:absolute;bottom:0;left:0;right:0;padding:22px 6px 7px;background:linear-gradient(transparent,#10151ded);text-align:center;font-family:Georgia,serif;font-weight:600;color:#f7e6bd}
 .encounter-text{flex:1;min-width:0}.encounter-text .eyebrow{font-size:11px;letter-spacing:1.6px}.encounter-text h2{margin:5px 0;font-family:Georgia,serif;font-size:23px}
 .encounter-text p{margin:5px 0 8px;line-height:1.4;font-size:14px}.encounter-text button{margin-top:5px}
 .encounter-strength{font-size:15px;color:#d9b881;display:flex;align-items:center;gap:6px}.encounter-strength strong{font-size:25px;color:#ffe0a2}
@@ -187,6 +186,8 @@
 
 /* Six new legend portraits in a separate 3-column × 2-row atlas. */
 .portrait.hero-seraphina,.portrait.hero-kael,.portrait.hero-mira,.portrait.hero-borin,.portrait.hero-aelin,.portrait.hero-thamior{background-image:url("assets/hero-portraits-2-paper.webp")!important;background-size:300% 200%!important}
+.portrait.hero-karn{background-image:url("assets/stone-oracle-paper.webp")!important;background-size:cover!important;background-position:center!important}
+.map-token.stone-form{filter:grayscale(1)}
 .portrait.hero-seraphina{background-position:0 0!important}.portrait.hero-kael{background-position:50% 0!important}.portrait.hero-mira{background-position:100% 0!important}
 .portrait.hero-borin{background-position:0 100%!important}.portrait.hero-aelin{background-position:50% 100%!important}.portrait.hero-thamior{background-position:100% 100%!important}
 .encounter-bone,.encounter-fungus,.encounter-scorpion,.encounter-gargoyle,.encounter-sentinel,.encounter-minotaur{background-image:url("assets/monster-portraits-paper.webp")!important;background-size:300% 200%!important}
@@ -303,7 +304,6 @@ body:has(#game:not([hidden])){overflow-anchor:none}
 #mapTools .muted{text-align:center;font-size:12px}
 .map-stage{position:relative;min-width:0;isolation:isolate}
 .map-stage .map-viewport{height:clamp(340px,61svh,650px);overflow-anchor:none;scroll-behavior:auto;overscroll-behavior:contain}
-.board-overlay{position:absolute;inset:0;pointer-events:none;z-index:10;display:flex;align-items:center;justify-content:center}
 .map-canvas .map-tile.placement-preview{background:#24655f!important}
 .placement-preview .corridor,.placement-preview .junction-floor{background:#88eed4;border-color:#c5ffeb;box-shadow:0 0 8px #61ebc0}
 .map-tile.placement-preview .inner{top:50%;color:#0e3633;font-weight:900;filter:none;pointer-events:none}
@@ -320,14 +320,50 @@ body:has(#game:not([hidden])){overflow-anchor:none}
 dungeon-app,expedition-view{display:contents}
 router-outlet{display:none}
 expedition-setup,.manual{display:block}
-.board-dialog{pointer-events:auto;background:#091116b8;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:12px}
-.board-dialog>.encounter-panel,.board-dialog>.choose{margin:0;max-width:100%;width:min(100%,550px);max-height:100%;overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 38px #000b;border:1px solid #a68c55;border-radius:12px}
-.board-dialog>.choose{padding:14px;background:#1a2931}
-.board-toast{position:absolute;bottom:10px;left:10px;right:10px;max-width:540px;margin:auto;pointer-events:none}
-.board-toast .event-panel{position:relative;margin:0;padding:10px 36px 10px 10px;min-height:0;max-height:220px;overflow:auto;pointer-events:auto;box-shadow:0 4px 24px #0009;background:#192932f5}
-.board-toast .event-panel.victory{background:#233b30f5}
-.board-toast .event-panel.defeat{background:#39282af5}
-.board-toast #dismissEvent{pointer-events:auto;position:absolute;right:5px;top:5px;z-index:2;width:30px;height:30px;padding:0;display:grid;place-items:center;font-size:20px;background:#10171d;border-radius:7px}
+#game .world-scene[hidden],#game.world-scene-active>.board-layout{display:none}
+.world-scene{
+ flex:1;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:safe center;
+ gap:16px;
+ min-height:max(350px,calc(100svh - 110px));
+ min-width:0;
+ padding:clamp(12px,3vw,36px);
+ overflow:auto;
+ overscroll-behavior:contain;
+ outline:none;
+ border-radius:12px;
+ background:radial-gradient(ellipse at 50% 35%,#30454b,#1a282f 65%,#121d24);
+}
+.world-scene[data-phase="result"]{background:radial-gradient(ellipse at center,#38332c,#1b252c 72%)}
+.world-scene[data-phase="victory"]{
+ background:linear-gradient(#121a22e6,#121a22f7),url("assets/dragon-defeated-paper.webp") center 48%/cover;
+}
+.world-scene>.encounter-panel,.world-scene>.choose,.world-scene>.event-panel,.world-scene>.victory-content{
+ width:min(100%,760px);
+ margin:0;
+ padding:clamp(10px,2vw,24px);
+ border:0;
+ box-shadow:none;
+ background:none;
+}
+.world-scene .encounter-text,.world-scene .event-body{text-align:center}
+.world-scene .encounter-strength,.world-scene .healing-actions,.world-scene .loot-odds{justify-content:center}
+.world-scene .event-panel{align-items:flex-start}
+.world-scene .event-icon{display:none}
+.world-scene .combat-matchup{--combat-portrait-size:clamp(82px,23svh,200px);margin:12px 0}
+.world-scene .combat-matchup figcaption{font-size:clamp(13px,2vw,18px)}
+.world-actions{width:min(100%,760px);text-align:center}
+.world-actions>.actionbar,.world-actions>.deck-row,.world-actions>.object-actions{justify-content:center}
+.world-actions>.actionbar{margin-bottom:0}
+#turnNotice{flex:1 1 100%;width:100%}
+#turnNotice .event-panel{padding:6px 9px;margin:3px 0 0;min-height:0}
+#turnNotice .event-icon{font-size:18px}
+#turnNotice .event-body{font-size:13px}
+#turnNotice .event-body strong{font-size:14px}
+#turnNotice .notice{font-size:12px}
 #turnDetails{margin-top:8px}
 #turnActions{min-height:44px}
 .bot-speed{
@@ -345,21 +381,12 @@ expedition-setup,.manual{display:block}
  #turnEnergy{margin-bottom:5px}
  #mapTools button{font-size:12px}
  .map-stage .map-viewport{height:clamp(320px,57svh,520px)}
- .board-dialog{padding:8px}
- .board-dialog>.encounter-panel{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;padding:10px;min-height:0}
- .board-dialog .encounter-art,.board-dialog .fountain-art{width:clamp(90px,24svh,150px);height:auto;aspect-ratio:1;flex:0 0 auto;align-self:center}
- .board-dialog .encounter-text{flex:0 0 auto;min-width:0}
- .board-dialog .encounter-text h2{font-size:19px;margin:3px 0 5px}
- .board-dialog .encounter-text p{font-size:13px;margin:4px 0 7px}
- .board-dialog .encounter-text button{font-size:13px;padding:9px}
- .board-toast{left:6px;right:6px;bottom:6px}
- .board-toast .event-panel{max-height:40svh;font-size:13px;gap:7px}
- .board-toast .event-icon{font-size:24px}
- .board-toast .notice,.board-toast .muted{font-size:12px}
- .board-toast .dice-row{flex-wrap:wrap}
+ .world-scene>.encounter-panel{flex-direction:column;align-items:stretch;min-height:0}
+ .world-scene .fountain-art,.world-scene .ground-art{align-self:center}
+ .world-scene .encounter-text{flex:0 0 auto;min-width:0}
 }
-@media(prefers-reduced-motion:reduce){.board-toast .event-new,.board-toast .dice-roll,.board-dialog .encounter-reveal{animation:none!important}}
-.board-toast .event-panel.tie-result{background:#393626f5;border-color:#ad9863}
+@media(min-width:781px){.world-scene{min-height:0}}
+@media(prefers-reduced-motion:reduce){.world-scene .event-new,.world-scene .dice-roll,.world-scene .encounter-reveal{animation:none!important}}
 .map-tile.emergency-exit{outline:2px dashed #87dbc4;outline-offset:-6px}.map-tile.emergency-exit .inner{filter:drop-shadow(0 0 3px #68dbb8)}
 
 /* Accessible, mobile-friendly explanations without changing the map layout. */
@@ -368,9 +395,7 @@ button.skill-info:hover:not(:disabled),button.skill-info:focus-visible{backgroun
 .skill-info-mark{color:#eac67e;font-size:13px;flex-shrink:0}
 .skill-dialog{width:min(480px,calc(100% - 28px));max-width:100%;max-height:calc(100svh - 28px);box-sizing:border-box;padding:0;border:1px solid #a48a56;border-radius:16px;background:linear-gradient(145deg,#273943,#17222b);color:var(--text);box-shadow:0 18px 70px #000b;overflow:auto;overscroll-behavior:contain}
 .skill-dialog::backdrop{background:#080e13c9;backdrop-filter:blur(3px)}
-#victory{width:min(610px,calc(100% - 24px));text-align:center;overscroll-behavior:contain}
-#victory img{display:block;width:100%;height:auto;max-height:40svh;object-fit:cover;object-position:center 65%}
-.victory-content{padding:18px 24px 24px}
+.victory-content{text-align:center}
 #victoryTitle{font:normal clamp(32px,5vw,42px)/1.1 Georgia,serif;color:#f5e1b5;margin:0 0 8px}
 #victoryStory{color:var(--text);margin:0 auto;text-wrap:balance}
 #victoryRoll{justify-content:center;margin:15px 0 20px}
@@ -512,10 +537,37 @@ body:has(#play:not([hidden]) #setup:not([hidden])) main{padding-top:14px}
 #setup .deck-row>span{padding:3px 6px;font-size:12px}
 #setup .legendary-slot{padding:8px;min-width:0}
 #setup .hero-art{width:min(100%,150px);margin:0 auto 6px;max-width:100%;border-radius:8px;border:1px solid var(--hero-color)}
+#setup .random-hero{
+ display:grid;
+ place-items:center;
+ color:#f4dfb4;
+ background:radial-gradient(ellipse at center,#65553b,#292820 75%);
+ font:600 clamp(28px,6vw,62px)/1 Georgia,serif;
+}
+#setup .hero-picker-trigger{display:block;padding:0}
+#setup .hero-picker-trigger.random-hero{display:grid}
+#setup .hero-picker-trigger:hover{border-color:var(--accent)}
+#setup .hero-picker{width:min(640px,calc(100% - 24px))}
+#setup .hero-picker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+#setup .hero-picker-option{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:flex-start;
+ min-width:0;
+ gap:4px;
+ padding:4px 4px 7px;
+ font-size:clamp(11px,2.4vw,14px);
+}
+#setup .hero-picker-option[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#setup .hero-picker-image{display:block;width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden}
+#setup .hero-picker-image.random-hero{display:grid;font-size:clamp(26px,5vw,46px)}
+#setup .hero-picker-option small{font-size:.8em}
 #setup .hero-art-label{padding:14px 5px 5px;gap:4px}
 #setup .hero-art-label strong{font-size:clamp(14px,1.3vw,19px)}
 #setup .hero-art-label span{font-size:15px}
 #setup .setup-skills{display:flex;justify-content:center;gap:6px;margin:4px 0}
+#setup .setup-skills .quick-skill{width:36px;height:34px}
 #setup .slot label{margin:6px 0 0;font-size:12px}
 #setup .slot select{font-size:13px;margin:3px 0 0;padding:6px 4px;min-width:0}
 #setup .setup-actions{margin-top:10px}
@@ -599,3 +651,34 @@ footer .install-app{display:inline-block;margin-left:10px;padding:5px 12px;font-
  .dice-toolbar{gap:4px}
  #dice-zoom{font-size:13px;padding:7px}
 }
+
+
+.combat-matchup{
+ --combat-portrait-size:clamp(54px,13svh,86px);
+ display:grid;
+ grid-template-columns:minmax(0,var(--combat-portrait-size)) auto minmax(0,var(--combat-portrait-size));
+ align-items:start;
+ justify-content:center;
+ gap:8px;
+ margin:8px 0;
+}
+.combat-matchup + .dice-row{justify-content:center}
+.combat-matchup figure{min-width:0;margin:0;text-align:center}
+.combat-matchup .combat-portrait{
+ display:block;
+ width:100%;
+ height:auto;
+ aspect-ratio:1;
+ border:1px solid #bca064;
+ border-radius:8px;
+ background-color:#292c28;
+ box-shadow:none;
+ animation:none;
+}
+.combat-matchup figcaption{
+ margin-top:3px;
+ font-size:12px;
+ line-height:1.2;
+ overflow-wrap:anywhere;
+}
+.combat-versus{margin-top:calc(var(--combat-portrait-size) / 2);transform:translateY(-50%);color:var(--accent)}

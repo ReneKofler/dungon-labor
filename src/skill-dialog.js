@@ -1,4 +1,4 @@
-import {HEROES,SKILLS} from './engine.js';
+import {HEROES,SKILLS,SPRING_ENERGY_BONUS} from './engine.js';
 const byId=id=>SKILLS.find(s=>s.id===id);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const SKILL_DETAILS={
@@ -12,16 +12,18 @@ export const SKILL_DETAILS={
  shield:{when:'Bei einem verlorenen Kampf mit einem niedrigeren Kampfwert. Ein zusätzlicher W6 mit 5 oder 6 verhindert den Lebenspunktverlust. Der Kampf bleibt verloren.',example:'Bei Gleichstand verlierst du ohnehin keinen LP. Ein Schutzwurf wird dann nicht benötigt.'},
  holy:{when:'Gegen normale Monster der Stärke 13 oder 14. Nicht gegen den Drachen.',example:'Aus Kampfwert 13 gegen Stärke 13 wird 14: Sieg.'},
  mercy:{when:'Nach jedem gewonnenen Kampf gegen ein normales Monster. Maximal 5 LP.',example:'Mit 2 LP besiegst du ein Monster und beendest den Zug mit 3 LP.'},
- freehall:{when:'Einmal pro eigenem Zug beim ersten Betreten eines bereits bekannten Gangplättchens. Räume, Startlager, Portale und Heilquellen zählen nicht.',example:'Du betrittst einen bekannten Gang, ohne einen deiner vier Ausdauerpunkte zu verbrauchen.'},
- keyboost:{when:'Wenn du einen Schlüssel als Monsterbeute erhältst, gilt der Bonus in deinem nächsten eigenen Zug.',example:'Nach dem Schlüsselfund startest du mit 5 statt 4 Ausdauer.'},
+ shadowstep:{when:'Schritte auf Felder mit einem anderen Helden kosten keine Ausdauer. Zusätzlich ist pro Zug der erste Schritt in einen bekannten Gang kostenlos. Ein Schlüssel aus Monsterbeute gibt dir im nächsten eigenen Zug +1 Ausdauer.',example:'Du ziehst kostenlos zu einem anderen Helden und gehst dann kostenlos in einen leeren bekannten Gang. Nach einer Schlüsselbeute startest du deinen nächsten Zug mit 5 Ausdauer.'},
+ lockpick:{when:'Einmal pro Partie beim Betreten einer normalen Schatztruhe ohne Schlüssel. Hast du einen Schlüssel, wird er zuerst verwendet. Das Öffnen beendet den Zug.',example:'Du erreichst eine Truhe mit 0 Schlüsseln. Der Dietrich öffnet sie und du erhältst 1 Truhenwert.'},
  fateflip:{when:'Nach dem Würfeln wird automatisch höchstens ein Würfel gewendet, wenn der Kampfwert dadurch steigt. Danach können noch Runen verwendet werden.',example:'Du würfelst 1 und 4. Die 1 wird zur 6; der Würfelwert steigt von 5 auf 10.'},
- precision:{when:'Nur gegen normale Monster der Stärke 7 oder 8.',example:'Gegen Stärke 8 wird dein Kampfwert von 8 zu 9 und du gewinnst.'},
+ reroll:{when:'Einmal pro Kampf, auch gegen den Drachen. Entscheide nach dem ersten Wurf und bevor du Runen einsetzt.',example:'Du würfelst 1 und 3. Du wirfst beide Würfel neu und erhältst 4 und 5. Der neue Wurf zählt auch dann, wenn er schlechter ausfällt.'},
  brawler:{when:'Solange du keine Waffe ausgerüstet hast, auch beim Kampf gegen den Drachen.',example:'Ohne Waffe ergibt ein Würfelwert von 7 den Kampfwert 9. Sobald du eine Waffe trägst, entfällt der Bonus.'},
- laststand:{when:'Einmal pro gesamter Partie, wenn ein verlorener Kampf den letzten Lebenspunkt kosten würde.',example:'Du hast 1 LP und verlierst den Kampf. Statt ohnmächtig zu werden, bleibst du einmalig bei 1 LP; der Zug endet trotzdem.'},
- spring:{when:'Nach freiwilliger vollständiger Heilung an einem Heilbrunnen. Der Bonus gilt im nächsten eigenen Zug.',example:'Du heilst dich auf 5 LP, beendest den Zug und startest beim nächsten Mal mit +1 Ausdauer.'},
- wildheart:{when:'Wenn du beim Kampfwurf höchstens 2 Lebenspunkte hast.',example:'Du hast 2 LP und würfelst Kampfwert 9. Wildherz erhöht ihn auf 10.'},
- rune:{when:'Bei zwei gleichen Würfelaugen, auch beim Drachen. Diese Fähigkeit verbraucht keine Inventar-Rune.',example:'Du würfelst 4 und 4. Der Wert steigt von 8 auf 9.'},
- insight:{when:'Nur beim Kampf gegen ein normales Monster, dessen Raum du gerade erstmals aufgedeckt hast.',example:'Du deckst ein Monster der Stärke 9 auf und würfelst 9. Arkanes Gespür macht daraus 10. Bei einem späteren Versuch entfällt der Bonus.'}
+ laststand:{when:'Einmal pro Partie, wenn du in einem Kampf deinen letzten Lebenspunkt verlierst. Die Wiederbelebung erfolgt sofort auf dem Kampffeld und beendet den Zug.',example:'Du verlierst in einem Kampf deinen letzten LP. Du erwachst auf dem Kampffeld mit vollen Lebenspunkten und erhältst für jeden freien Objektplatz eine Rune, bis zu zwei insgesamt. Der nächste Held ist am Zug.'},
+ spring:{when:'Nach freiwilliger vollständiger Heilung an einem Heilbrunnen. Der Bonus gilt im nächsten eigenen Zug.',example:`Du heilst dich auf 5 LP, beendest den Zug und startest beim nächsten Mal mit +${SPRING_ENERGY_BONUS} Ausdauer.`},
+ wildheart:{when:'Bei jedem Kampfwurf, auch gegen den Drachen. Jeder zu diesem Zeitpunkt fehlende Lebenspunkt gibt +1.',example:'Du hast 2 von 5 LP. Wildherz erhöht deinen Kampfwert von 9 auf 12.'},
+ wallwalk:{when:'Bei jedem Schritt auf ein bereits entdecktes Nachbarfeld. Der Schritt kostet 1 Ausdauer. Neue Felder werden durch offene Wege erkundet.',example:'Zwischen dir und einem benachbarten Raum liegt eine Wand. Du kannst direkt in den Raum ziehen. Die Wand bleibt bestehen.'},
+ runepower:{when:'Wenn du nach einem Kampfwurf eine Rune aus dem Inventar einsetzt, auch gegen den Drachen.',example:'Gegen Stärke 9 hast du den Kampfwert 8. Eine Rune erhöht ihn auf 10 und du gewinnst.'},
+ stoneoracle:{when:'Beim ersten Betreten eines Raums, wenn noch mindestens zwei Begegnungen im Stapel liegen.',example:'Du siehst einen Steinwächter und eine Schatztruhe. Wählst du die Truhe, wird der Steinwächter an zufälliger Stelle in den Raumstapel zurückgelegt.'},
+ stonerest:{when:'In deinem Zug bei fehlenden Lebenspunkten, außerhalb eines Kampfs oder einer offenen Begegnung. Die Versteinerung endet zu Beginn deines nächsten Zugs. Nach einem nicht gewonnenen Kampfwurf kannst du Heiltränke wie Runen für +1 Kampfwert verbrauchen.',example:'Mit 2 LP auf einem Gang kannst du dich zu Stein verwandeln und sofort auf 5 LP heilen. Fehlt dir im Kampf ein Punkt zum Sieg, kannst du einen Heiltrank für +1 Kampfwert einsetzen.'}
 };
 export function skillButton(id){const s=byId(id);if(!s)return '';return '<button type="button" class="skill-chip skill-info" data-skill-info="'+escape(id)+'" aria-haspopup="dialog" title="'+escape(s.name)+'" aria-label="'+escape(s.name+' – Erklärung öffnen')+'">'+escape(s.icon)+' <span class="skill-name">'+escape(s.name)+'</span> <span class="skill-info-mark" aria-hidden="true">ⓘ</span></button>'}
 /** @param {HTMLElement} root */

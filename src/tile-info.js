@@ -1,5 +1,5 @@
 import {DRAGON, ITEMS, TYPES, WEAPONS, MAX_HP, MAX_OBJECTS, monster, monsterLoot,
-  combatTarget, bestGroundWeapon, objectCount, has, moves} from './engine.js';
+  combatTarget, runePower, canOpenChest, bestGroundWeapon, objectCount, has, moves} from './engine.js';
 
 export const directionLabels = ['Nordost', 'Ost', 'Südost', 'Südwest', 'West', 'Nordwest'];
 
@@ -14,7 +14,7 @@ export function tileSymbol(tile) {
     return {name:tile.groundWeapons.length > 1 ? 'Abgelegte Waffen' : weapon.name, icon:weapon.icon};
   }
   if (tile.type === 'portal') return {name:'Portal ' + tile.portalNumber, icon:'🌀'};
-  if (tile.type === 'room') return {name:'Leerer Raum', icon:TYPES.room.icon};
+  if (tile.type === 'room') return tile.drawn ? {name:'Leerer Raum', icon:TYPES.room.icon} : {name:'Raum mit verdeckter Begegnung', icon:'?'};
   return TYPES[tile.type];
 }
 
@@ -42,11 +42,17 @@ export function tileDetails(game, pos) {
   } else if (tile.item === 'chest') {
     art = 'chest';
     description = 'Mit einem Schlüssel öffnet sich die Truhe beim Betreten automatisch. Das beendet den Zug. Ohne Schlüssel bleibt sie verschlossen.';
+    if (has(player,'lockpick')) {
+      facts.push(['Dietrich', player.lockpickUsed ? 'Verbraucht' : 'Verfügbar']);
+      if (player.keys === 0 && canOpenChest(player)) {
+        description = 'Kael öffnet die Truhe beim Betreten automatisch mit dem Dietrich. Das beendet den Zug.';
+      }
+    }
     facts.push(['Truhenwert', has(player,'treasure') ? '2 mit Schatzgespür' : '1'], ['Schlüssel von ' + player.name, player.keys]);
   } else if (tile.item === 'potion' || tile.item === 'rune') {
     description = (tile.item === 'potion'
       ? 'Ein Heiltrank stellt im eigenen Zug einen Lebenspunkt wieder her.'
-      : 'Eine Rune erhöht das Kampfergebnis nach dem Wurf um 1.') + ' Die Aufnahme beendet den Zug.';
+      : 'Eine Rune erhöht das Kampfergebnis nach dem Wurf um ' + runePower(player) + '.') + ' Die Aufnahme beendet den Zug.';
     facts.push(['Freie Plätze bei ' + player.name, MAX_OBJECTS - objectCount(player)]);
   } else if (tile.groundWeapons?.length) {
     description = 'Jede Waffe erhöht den Kampfwurf. Du kannst zwei tragen. Nimmst du eine bessere Waffe auf, endet dein Zug.';
@@ -63,14 +69,14 @@ export function tileDetails(game, pos) {
   } else if (tile.type === 'camp') {
     description = 'Hier beginnt die Expedition. Wer ohnmächtig wird, kehrt ins Lager zurück.';
   } else if (tile.type === 'room') {
-    description = 'Hier gibt es keine Begegnung und keine Beute mehr.';
+    description = tile.drawn ? 'Hier gibt es keine Begegnung und keine Beute mehr.' : 'Die Begegnung wird beim ersten Betreten bestimmt.';
   } else {
     description = 'Die hellen Wege verbinden dieses Feld mit seinen Nachbarn.';
   }
   if (tile) {
     const occupants = game.players.filter(p => p.pos === pos).map(p => p.name);
     if (occupants.length) facts.push(['Auf dem Feld', occupants.join(', ')]);
-    const exits = moves(game, pos).filter(m => !m.portal).map(m => directionLabels[m.d]);
+    const exits = moves(game, pos, null).filter(m => !m.portal).map(m => directionLabels[m.d]);
     facts.push(['Offene Wege', exits.join(', ') || 'Keine']);
   }
   return {...symbol, art, description, facts};

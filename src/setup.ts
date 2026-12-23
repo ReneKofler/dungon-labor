@@ -1,6 +1,6 @@
 import { Component, computed, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HEROES, PLAYER_COUNTS, lootCounts, roomCounts, skill } from './engine.js';
+import { HEROES, PLAYER_COUNTS, RANDOM_HERO, lootCounts, roomCounts, skill } from './engine.js';
 
 export interface Slot {
   hero: string;
@@ -16,22 +16,39 @@ export interface Slot {
 export class ExpeditionSetup {
   readonly start = output<Slot[]>();
   protected readonly counts = PLAYER_COUNTS;
-  protected readonly slots = signal<Slot[]>(HEROES.slice(0, 4).map((hero, index) => ({
-    hero: hero.id, bot: index !== 0,
+  protected readonly heroes = HEROES;
+  protected readonly randomHero = RANDOM_HERO;
+  protected readonly slots = signal<Slot[]>(Array.from({ length: 4 }, (_, index) => ({
+    hero: RANDOM_HERO, bot: index !== 0,
   })));
   protected readonly roster = computed(() => this.slots().map(slot => ({
     ...slot,
-    character: HEROES.find(hero => hero.id === slot.hero)!,
-    choices: HEROES.filter(hero => hero.id === slot.hero || !this.slots().some(other => other.hero === hero.id)),
+    character: HEROES.find(hero => hero.id === slot.hero),
   })));
   protected readonly loot = computed(() => lootCounts(this.slots().length));
   protected readonly rooms = computed(() => roomCounts(this.slots().length));
   protected readonly skill = (id: string) => skill(id)!;
+  protected readonly activeSlot = signal(0);
+  protected readonly selectedHero = computed(() => this.slots()[this.activeSlot()]?.hero);
+  protected readonly reservedHeroes = computed(() => new Set(
+    this.slots().filter((_, index) => index !== this.activeSlot()).map(slot => slot.hero),
+  ));
+
+  protected openHeroPicker(index: number, dialog: HTMLDialogElement) {
+    this.activeSlot.set(index);
+    dialog.showModal();
+  }
+
+  protected chooseHero(hero: string, dialog: HTMLDialogElement) {
+    if (hero !== RANDOM_HERO && this.reservedHeroes().has(hero)) return;
+    this.updateSlot(this.activeSlot(), { hero });
+    dialog.close();
+  }
+
 
   protected setCount(count: number) {
     const current = this.slots().slice(0, count);
-    const available = HEROES.filter(hero => !current.some(slot => slot.hero === hero.id));
-    const added = available.slice(0, count - current.length).map(hero => ({ hero: hero.id, bot: true }));
+    const added = Array.from({ length: count - current.length }, () => ({ hero: RANDOM_HERO, bot: true }));
     this.slots.set([...current, ...added]);
   }
 

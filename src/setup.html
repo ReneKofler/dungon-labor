@@ -16,25 +16,31 @@
   </div>
   <div class="slots setup-slots">
     @for (slot of roster(); track $index; let index = $index) {
-      <div class="slot legendary-slot" [style.--hero-color]="slot.character.color">
-        <div [class]="'hero-art portrait hero-' + slot.hero" role="img" [attr.aria-label]="'Porträt von ' + slot.character.name">
-          <div class="hero-art-label"><span>{{slot.character.icon}}</span><strong>{{slot.character.name}}</strong></div>
-        </div>
+      <div class="slot legendary-slot" [style.--hero-color]="slot.character?.color ?? '#a99670'">
+        <button type="button"
+          [class]="'hero-art hero-picker-trigger ' + (slot.character ? 'portrait hero-' + slot.character.id : 'random-hero')"
+          aria-haspopup="dialog" aria-controls="heroPicker"
+          [attr.aria-label]="'Held für Platz ' + (index + 1) + ' wählen: ' + (slot.character?.name ?? 'Zufälliger Held')"
+          (click)="openHeroPicker(index, heroPicker)">
+          @if (slot.character; as character) {
+            <span class="hero-art-label"><span>{{character.icon}}</span><strong>{{character.name}}</strong></span>
+          } @else {
+            <span aria-hidden="true">?</span>
+          }
+        </button>
         <div class="setup-skills">
-          @for (id of slot.character.skills; track id) {
-            <button type="button" class="skill-chip skill-info quick-skill" [attr.data-skill-info]="id" aria-haspopup="dialog"
-              [title]="skill(id).name" [attr.aria-label]="skill(id).name + ' – Erklärung öffnen'">{{skill(id).icon}}</button>
+          @if (slot.character; as character) {
+            @for (id of character.skills; track id) {
+              <button type="button" class="skill-chip skill-info quick-skill" [attr.data-skill-info]="id" aria-haspopup="dialog"
+                [title]="skill(id).name" [attr.aria-label]="skill(id).name + ' – Erklärung öffnen'">{{skill(id).icon}}</button>
+            }
+          } @else {
+            <button type="button" class="skill-chip quick-skill" disabled aria-label="Erste Fähigkeit des zufälligen Helden">?</button>
+            <button type="button" class="skill-chip quick-skill" disabled aria-label="Zweite Fähigkeit des zufälligen Helden">?</button>
           }
         </div>
-        <label><span>Held</span>
-          <select #heroSelect [attr.aria-label]="'Held für Platz ' + (index + 1)" (change)="updateSlot(index, {hero: heroSelect.value})">
-            @for (hero of slot.choices; track hero.id) {
-              <option [value]="hero.id" [selected]="hero.id === slot.hero">{{hero.name}}</option>
-            }
-          </select>
-        </label>
         <label><span>Steuerung</span>
-          <select #control [attr.aria-label]="'Steuerung für ' + slot.character.name" (change)="updateSlot(index, {bot: control.value === '1'})">
+          <select #control [attr.aria-label]="'Steuerung für Platz ' + (index + 1)" (change)="updateSlot(index, {bot: control.value === '1'})">
             <option value="0" [selected]="!slot.bot">Mensch</option><option value="1" [selected]="slot.bot">Bot</option>
           </select>
         </label>
@@ -42,6 +48,30 @@
     }
   </div>
   <div class="setup-actions">
-    <div class="muted">10 Helden mit je 2 festen Fähigkeiten · <a routerLink="/anleitung" fragment="helden" target="_blank" rel="noopener" class="inline-link">Alle Helden ansehen</a></div>
+    <div class="muted">{{heroes.length}} Helden mit je 2 festen Fähigkeiten · <a routerLink="/anleitung" fragment="helden" target="_blank" rel="noopener" class="inline-link">Alle Helden ansehen</a></div>
   </div>
 </div>
+
+<dialog #heroPicker id="heroPicker" class="skill-dialog hero-picker" aria-labelledby="heroPickerTitle">
+  <div class="skill-dialog-content">
+    <div class="skill-dialog-head">
+      <div><h2 id="heroPickerTitle">Held für Platz {{activeSlot() + 1}} wählen</h2></div>
+      <button type="button" class="skill-dialog-x" aria-label="Schließen" autofocus (click)="heroPicker.close()">×</button>
+    </div>
+    <div class="hero-picker-grid">
+      <button type="button" class="hero-picker-option" [attr.aria-pressed]="selectedHero() === randomHero"
+        (click)="chooseHero(randomHero, heroPicker)">
+        <span class="hero-picker-image random-hero" aria-hidden="true">?</span>
+        <span>Zufälliger Held</span>
+      </button>
+      @for (hero of heroes; track hero.id) {
+        <button type="button" class="hero-picker-option" [attr.aria-pressed]="selectedHero() === hero.id"
+          [disabled]="reservedHeroes().has(hero.id)" (click)="chooseHero(hero.id, heroPicker)">
+          <span [class]="'hero-picker-image portrait hero-' + hero.id" aria-hidden="true"></span>
+          <span>{{hero.name}}</span>
+          @if (reservedHeroes().has(hero.id)) { <small>Schon gewählt</small> }
+        </button>
+      }
+    </div>
+  </div>
+</dialog>
