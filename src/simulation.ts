@@ -16,7 +16,7 @@ type Result = Record<Group, Stat[]> & {
 };
 
 const groups = [
-  { id: 'heroes', label: 'Helden', hint: 'Jeder Held behält seine eigenen zwei festen Fähigkeiten.' },
+  { id: 'heroes', label: 'Helden', hint: 'Tippe auf ein Fähigkeitssymbol, um die Erklärung zu öffnen.' },
   { id: 'pairs', label: 'Feste Kombinationen', hint: 'Jeder Held hat eine feste Kombination aus zwei Fähigkeiten.' },
   { id: 'skills', label: 'Fähigkeiten', hint: 'Die Fähigkeiten eines Helden werden gemeinsam eingesetzt. Beide haben daher dieselbe Gewinnquote.' },
 ] as const;
@@ -109,7 +109,7 @@ export class BalancingSimulation {
     minimumFractionDigits: 1, maximumFractionDigits: 1,
   });
   protected skill = (id: string) => skill(id)!;
-  protected heroName = (id: string) => HEROES.find(hero => hero.id === id)?.name ?? id;
+  protected findHero = (id: string) => HEROES.find(hero => hero.id === id);
 
   protected exportCsv() {
     const result = this.result();
@@ -117,7 +117,7 @@ export class BalancingSimulation {
     const { n, count, seed, strategy } = this.trial();
     const heading = 'Gruppe;Name;Teilnahmen;Anteilige Siege;Gewinnquote (%);Durchschnittspunkte;Abweichung (PP);Partien;Gewertet;Nicht beendet;Spieler;Seed;Strategie';
     const rows = groups.flatMap(({ id: group }) => result[group].map(row => {
-      const name = group === 'heroes' ? this.heroName(row.id) : row.id.split('+').map(id => this.skill(id).name).join(' + ');
+      const name = group === 'heroes' ? this.findHero(row.id)?.name ?? row.id : row.id.split('+').map(id => this.skill(id).name).join(' + ');
       return [group, name, row.games, this.decimal(row.wins), this.decimal(row.rate), this.decimal(row.avg),
         this.decimal(row.rate - this.baseline()), n, result.finished, result.unfinished, count, seed, strategy].join(';');
     }));

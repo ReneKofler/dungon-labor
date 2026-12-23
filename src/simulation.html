@@ -2,7 +2,7 @@
   <div class="intro">
     <div class="eyebrow">BALANCING-LABOR</div>
     <h1>Welche Fähigkeiten gewinnen?</h1>
-    <p>Automatische Partien mit identischen Spielregeln. Zehn Helden mit jeweils zwei festen und individuellen Fähigkeiten.</p>
+    <p>Automatische Partien mit identischen Spielregeln. Jeder Held hat zwei feste Fähigkeiten.</p>
   </div>
   <div class="layout">
     <div class="panel">
@@ -52,9 +52,21 @@
             @let color = delta >= 0 ? '#83d5a2' : '#f6bb6a';
             <div class="stat">
               <div class="stathead">
-                <strong class="stat-hero-name">
+                <div class="stat-hero-name">
                   @if (selected().id === 'heroes') {
-                    <span [class]="'stat-avatar portrait hero-' + row.id"></span>{{heroName(row.id)}}
+                    @let hero = findHero(row.id);
+                    <span [class]="'stat-avatar portrait hero-' + row.id" aria-hidden="true"></span>
+                    <strong>{{hero?.name ?? row.id}}</strong>
+                    <span class="quick-skills">
+                      @for (id of hero?.skills; track id) {
+                        @let ability = skill(id);
+                        <button type="button" class="skill-chip skill-info quick-skill"
+                          [attr.data-skill-info]="id" [title]="ability.name"
+                          [attr.aria-label]="ability.name + ' – Erklärung öffnen'" aria-haspopup="dialog">
+                          {{ability.icon}}
+                        </button>
+                      }
+                    </span>
                   } @else {
                     @for (id of row.id.split('+'); track id) {
                       <button type="button" class="skill-chip skill-info" [attr.data-skill-info]="id" aria-haspopup="dialog">
@@ -62,7 +74,7 @@
                       </button>
                     }
                   }
-                </strong>
+                </div>
                 <strong [style.color]="color">{{row.games ? decimal(row.rate) + ' %' : '–'}}</strong>
               </div>
               <div class="bar"><div class="fill" [style.background]="color" [style.width.%]="row.rate"></div><div class="benchmark" [style.left.%]="baseline()"></div></div>

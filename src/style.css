@@ -195,6 +195,9 @@
 .manual-monsters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .manual-monsters article{overflow:hidden;background:#142028;border:1px solid #3c5059;border-radius:8px}.manual-monsters article>div:last-child{padding:9px;display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;font-size:13px}.manual-monsters article span{color:#eac67e;white-space:nowrap}
 .stat-hero-name{display:flex;align-items:center;gap:9px}.stat-avatar{width:37px;height:37px;display:block;border:1px solid #596a70;border-radius:7px;flex-shrink:0}
+#sim .stat-hero-name{min-width:0;flex-wrap:wrap;gap:4px 8px}
+#sim .stathead>strong{flex-shrink:0;white-space:nowrap}
+#sim .quick-skill{width:36px;height:36px;margin:0}
 @media(max-width:500px){.manual-monsters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .inline-link{color:var(--accent);text-decoration:underline}
