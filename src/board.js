@@ -320,15 +320,26 @@ export function mountBoard(root, onRunning) {
   const showResult=!game.pending&&!victory&&event?.combat&&event.id!==dismissedEvent;
   const showVictory=victory&&event.id!==dismissedEvent;
   const gameRoot=$('game');
-  if(!$('worldScene'))gameRoot.insertAdjacentHTML('afterbegin','<section id="worldScene" class="world-scene" aria-label="Spielszene" tabindex="-1" hidden></section>');
   const scene=$('worldScene');
+  const returning=!!scene&&!scene.hidden;
+  if(scene){scene.hidden=true;scene.replaceChildren()}
+  gameRoot.classList.remove('world-scene-active');
+  const notable=event&&(event.emergencyExit||event.rescueAdvice||event.loot||event.chestOpened||event.chestLocked||event.healed||event.drink||event.teleport||event.encounterDraw||event.dragonMove);
+  const showNotice=!game.pending&&!victory&&notable&&event.id!==dismissedEvent;
+  let html=
+  '<div class="board-layout"><div class="panel map-panel"><div id="turnSummary" class="turn-head"><h2>'+(game.over?(game.endReason!=='dragon'?'Partie ohne bestätigten Drachensieg':'🏆 '+esc(winnerText)):h.icon+' '+esc(p.name)+' ist am Zug')+'</h2><span class="muted">Runde '+game.round+' · '+Object.keys(game.map).length+' Plättchen</span></div><div id="turnEnergy" class="turn-head stable-energy"><div class="turn-meter">Ausdauer '+Array.from({length:p.maxEnergy||4},(_,i)=>'<b class="'+(i>=p.energy?'off':'')+'">⚡</b>').join('')+'</div></div>'+'<div id="mapTools" class="map-tools"><button id="center" title="Aktiven Helden zentrieren">Zentrieren</button>'+'<button id="findDragon" '+(!game.over&&Object.values(game.map).some(t=>t.item==='boss')?'':'disabled')+'>🐲 Drache</button>'+'<button id="minus" '+(zoom<=.6?'disabled':'')+'>−</button><button id="plus" '+(zoom>=1.4?'disabled':'')+'>+</button><span class="muted">'+Math.round(zoom*100)+' %</span></div><div class="map-stage"><div id="viewport" class="map-viewport" tabindex="-1">'+tileMap(game,animate)+'</div><section id="worldScene" class="world-scene" aria-label="Spielszene" tabindex="-1" hidden></section></div><div class="map-legend"><button class="legend-info" data-map-legend title="Helle Fläche: Gang · Gold: begehbar · ⛲ Heilquelle · 🌀 Portal · ⚔ Abgelegte Waffen · ? unerforscht">ⓘ Kartenlegende</button></div><div id="turnActions" class="actionbar"><button id="restart">Neue Expedition</button>'+(game.over?(victory?'<button class="primary" id="showVictory">Spielende</button>':''):p.bot?botControls():'<button class="primary" id="end" '+(game.pending?'disabled':'')+'>Zug beenden</button>')+'</div><div id="turnDetails">'+turnObjects(game)+(!game.pending?encounter:'')+(showNotice?'<div id="turnNotice">'+eventPanel(game,animate)+'</div>':'')+'</div></div><div id="teamPanel" class="panel"><div class="team-heading"><h2>Expeditionsteam</h2><button data-game-log title="Spielverlauf anzeigen">☷ Verlauf</button></div><div class="scores">'+game.players.map(compactPlayer).join('')+'</div></div></div>';
+  if(!old){gameRoot.insertAdjacentHTML('beforeend',html)}else{
+   const fresh=document.createElement('template');fresh.innerHTML=html;
+   for(const id of ['turnSummary','turnEnergy','mapTools','viewport','worldScene','turnActions','turnDetails','teamPanel']){let next=fresh.content.querySelector('#'+id);$(id).replaceChildren(...next.childNodes)}
+  }
+  const mountedScene=$('worldScene');
   if(showVictory){
-   showWorldScene(scene,'victory',victoryScene(winnerText,max),p.bot);
+   showWorldScene(mountedScene,'victory',victoryScene(winnerText,max),p.bot);
    return;
   }
   if(game.pending&&!placing){
    const actions=`<div class="world-actions">${turnObjects(game)}${p.bot?`<div class="actionbar">${botControls()}</div>`:''}</div>`;
-   showWorldScene(scene,game.pending.kind,encounter+actions,p.bot);
+   showWorldScene(mountedScene,game.pending.kind,encounter+actions,p.bot);
    return;
   }
   if(showResult){
@@ -336,20 +347,8 @@ export function mountBoard(root, onRunning) {
     <button class="primary" id="continueScene">Zum Spielfeld</button>
     ${p.bot?botToggle():''}
    </div>`;
-   showWorldScene(scene,'result',eventPanel(game,animate)+actions,p.bot);
+   showWorldScene(mountedScene,'result',eventPanel(game,animate)+actions,p.bot);
    return;
-  }
-  const returning=!scene.hidden;
-  scene.hidden=true;
-  scene.replaceChildren();
-  gameRoot.classList.remove('world-scene-active');
-  const notable=event&&(event.emergencyExit||event.rescueAdvice||event.loot||event.chestOpened||event.chestLocked||event.healed||event.drink||event.teleport||event.encounterDraw||event.dragonMove);
-  const showNotice=!game.pending&&!victory&&notable&&event.id!==dismissedEvent;
-  let html=
-  '<div class="board-layout"><div class="panel map-panel"><div id="turnSummary" class="turn-head"><h2>'+(game.over?(game.endReason!=='dragon'?'Partie ohne bestätigten Drachensieg':'🏆 '+esc(winnerText)):h.icon+' '+esc(p.name)+' ist am Zug')+'</h2><span class="muted">Runde '+game.round+' · '+Object.keys(game.map).length+' Plättchen</span></div><div id="turnEnergy" class="turn-head stable-energy"><div class="turn-meter">Ausdauer '+Array.from({length:p.maxEnergy||4},(_,i)=>'<b class="'+(i>=p.energy?'off':'')+'">⚡</b>').join('')+'</div></div>'+'<div id="mapTools" class="map-tools"><button id="center" title="Aktiven Helden zentrieren">Zentrieren</button>'+'<button id="findDragon" '+(!game.over&&Object.values(game.map).some(t=>t.item==='boss')?'':'disabled')+'>🐲 Drache</button>'+'<button id="minus" '+(zoom<=.6?'disabled':'')+'>−</button><button id="plus" '+(zoom>=1.4?'disabled':'')+'>+</button><span class="muted">'+Math.round(zoom*100)+' %</span></div><div class="map-stage"><div id="viewport" class="map-viewport" tabindex="-1">'+tileMap(game,animate)+'</div></div><div class="map-legend"><button class="legend-info" data-map-legend title="Helle Fläche: Gang · Gold: begehbar · ⛲ Heilquelle · 🌀 Portal · ⚔ Abgelegte Waffen · ? unerforscht">ⓘ Kartenlegende</button></div><div id="turnActions" class="actionbar"><button id="restart">Neue Expedition</button>'+(game.over?(victory?'<button class="primary" id="showVictory">Spielende</button>':''):p.bot?botControls():'<button class="primary" id="end" '+(game.pending?'disabled':'')+'>Zug beenden</button>')+'</div><div id="turnDetails">'+turnObjects(game)+(!game.pending?encounter:'')+(showNotice?'<div id="turnNotice">'+eventPanel(game,animate)+'</div>':'')+'</div></div><div id="teamPanel" class="panel"><div class="team-heading"><h2>Expeditionsteam</h2><button data-game-log title="Spielverlauf anzeigen">☷ Verlauf</button></div><div class="scores">'+game.players.map(compactPlayer).join('')+'</div></div></div>';
-  if(!old){gameRoot.insertAdjacentHTML('beforeend',html)}else{
-   const fresh=document.createElement('template');fresh.innerHTML=html;
-   for(const id of ['turnSummary','turnEnergy','mapTools','viewport','turnActions','turnDetails','teamPanel']){let next=fresh.content.querySelector('#'+id);$(id).replaceChildren(...next.childNodes)}
   }
   let v=$('viewport');
   if(placing)center(game.pending.to);

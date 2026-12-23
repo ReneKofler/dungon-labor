@@ -320,15 +320,18 @@ body:has(#game:not([hidden])){overflow-anchor:none}
 dungeon-app,expedition-view{display:contents}
 router-outlet{display:none}
 expedition-setup,.manual{display:block}
-#game .world-scene[hidden],#game.world-scene-active>.board-layout{display:none}
+#game .world-scene[hidden]{display:none}
 .world-scene{
+ position:absolute;
+ inset:0;
+ z-index:10;
  flex:1;
  display:flex;
  flex-direction:column;
  align-items:center;
  justify-content:safe center;
  gap:16px;
- min-height:max(350px,calc(100svh - 110px));
+ min-height:0;
  min-width:0;
  padding:clamp(12px,3vw,36px);
  overflow:auto;
@@ -353,7 +356,7 @@ expedition-setup,.manual{display:block}
 .world-scene .encounter-strength,.world-scene .healing-actions,.world-scene .loot-odds{justify-content:center}
 .world-scene .event-panel{align-items:flex-start}
 .world-scene .event-icon{display:none}
-.world-scene .combat-matchup{--combat-portrait-size:clamp(82px,23svh,200px);margin:12px 0}
+.world-scene .combat-matchup{--combat-portrait-size:clamp(48px,11svh,96px);margin:6px 0;gap:6px}
 .world-scene .combat-matchup figcaption{font-size:clamp(13px,2vw,18px)}
 .world-actions{width:min(100%,760px);text-align:center}
 .world-actions>.actionbar,.world-actions>.deck-row,.world-actions>.object-actions{justify-content:center}
@@ -385,7 +388,7 @@ expedition-setup,.manual{display:block}
  .world-scene .fountain-art,.world-scene .ground-art{align-self:center}
  .world-scene .encounter-text{flex:0 0 auto;min-width:0}
 }
-@media(min-width:781px){.world-scene{min-height:0}}
+
 @media(prefers-reduced-motion:reduce){.world-scene .event-new,.world-scene .dice-roll,.world-scene .encounter-reveal{animation:none!important}}
 .map-tile.emergency-exit{outline:2px dashed #87dbc4;outline-offset:-6px}.map-tile.emergency-exit .inner{filter:drop-shadow(0 0 3px #68dbb8)}
 
@@ -481,6 +484,7 @@ button.compact-inventory:hover{background:#30434a}
  #mapTools{grid-column:2;grid-template-columns:auto auto 30px 30px 42px;margin:0}
  #mapTools button{height:30px;padding:5px 7px}
  #game .map-stage{grid-column:1/-1;min-height:0}
+ .world-scene{padding:clamp(10px,2vw,24px)}
  .map-stage .map-viewport{height:100%;display:flex}
  .map-stage .map-canvas{min-height:0;min-width:0;flex-shrink:0;margin:auto}
  #game .map-legend{grid-column:1;grid-row:4;margin:0;align-items:center}
