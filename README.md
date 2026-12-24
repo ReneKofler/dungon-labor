@@ -19,9 +19,15 @@ npm start
 
 ## Vorräte und Räume
 
-Für jeden Spieler, auch für Bots, kommen drei Heiltränke und zwei Runen in den gemeinsamen Raumstapel. Jeder Held startet mit leerem Inventar. Das Limit von vier mitgeführten Gegenständen bleibt bestehen.
+Für jeden Spieler, auch für Bots, kommen drei Heiltränke, zwei Runen und zwei Teleportationsschriftrollen in den gemeinsamen Raumstapel. Jeder Held startet mit leerem Inventar. Das Inventar fasst zu Beginn vier Gegenstände.
 
-Jede Partie enthält acht Schatztruhen, 28 normale Monster und einen Drachen. Die acht Knochenspäher tragen je einen Schlüssel. Die 20 übrigen Monster tragen Waffen. Für jede Begegnung gibt es ein Raumplättchen. Dazu kommen 47 weitere Dungeonplättchen, darunter acht Portale, acht Heilbrunnen und fünf gerade Gänge. Das Startlager liegt von Anfang an aus.
+Mit einer Teleportationsschriftrolle kannst du im eigenen Zug zum Feld eines anderen Helden springen. Die Rolle wird verbraucht. Der Sprung kostet keine Ausdauer und am Ziel gelten die üblichen Regeln für das Betreten des Feldes.
+
+Jede Partie enthält acht Schatztruhen, 34 normale Monster und einen Drachen. Die acht Knochenspäher tragen je einen Schlüssel. 20 Monster tragen Waffen. Sechs schwache Gegner geben ausschließlich Erfahrung. Für jede Begegnung gibt es ein Raumplättchen. Dazu kommen 47 weitere Dungeonplättchen, darunter acht Portale, acht Heilbrunnen und fünf gerade Gänge. Das Startlager liegt von Anfang an aus.
+
+## Erfahrung und Level
+
+Ein gewonnener Kampf gibt EP in Höhe der Kampfstärke des Gegners. Ab 15 EP (Level 2) hat ein Held 1 Ausdauer und 1 Lebenspunkt mehr sowie sechs Inventarplätze. Ab 40 EP (Level 3) kommen ein roter Würfel mit den Werten 1 bis 3 und zwei weitere Inventarplätze hinzu. Höhlenratten, Gruftfledermäuse und Kellerspinnen geben ausschließlich Erfahrung. Stärkere Gegner werden am Anfang seltener gezogen.
 
 ## Plättchen platzieren
 
@@ -39,15 +45,11 @@ Bei erreichbaren Zielen kannst du im Dialog einen Zug auslösen. Für einen dire
 
 Nach dem Drachensieg bleibt der Dialog mit dem letzten Kampfwurf und der Endwertung offen. **Zum Spielfeld** oder die Esc-Taste schließt ihn. Mit **Spielende** lässt er sich erneut öffnen. Die Rubintruhe zählt 1,5 zum Truhenwert. Bei gleichem Höchstwert teilen sich die Helden den Sieg.
 
+Wer gegen den Drachen unter dessen Kampfwert würfelt, wird sofort ohnmächtig. Zu Beginn seines nächsten Zugs wählt der Held das Startlager oder einen entdeckten Heilbrunnen und zieht mit vollen Lebenspunkten weiter. Bei Gleichstand bleibt der Held bei Bewusstsein.
+
 ## Illustrationen
 
 Helden, Gegner, Begegnungen, Heilbrunnen, App-Symbole und das Bild im Spielende-Dialog folgen einem Papierschnitt-Stil. Garrons ausgewähltes Porträt war die Vorlage für die Bildserie. Die Grafik für den besiegten Drachen liegt in `src/assets/dragon-defeated-paper.webp`.
-
-## Würfelsimulation
-
-Der Reiter **Würfel** startet mit 1.000 Würfen. Wähle 1W6 für einen Würfel oder 2W6 für die Summe zweier Würfel ohne Kampfboni. Du kannst bis zu 100.000 Würfe simulieren. Ein Wechsel der Würfelart oder der Anzahl startet eine neue Serie.
-
-Die X-Achse zeigt die Wurfnummer, die Y-Achse das Ergebnis. Wähle einen Punkt aus oder gib eine Wurfnummer ein. **50 Würfe zeigen** vergrößert den Abschnitt mit dem ausgewählten Wurf. Häufigkeiten und Mittelwert beziehen sich immer auf die gesamte Serie.
 
 ## Tests
 
@@ -62,7 +64,6 @@ npm test
 - `src/expedition.ts` und `src/setup.ts` – Spielfläche und Spielerauswahl
 - `src/board.js` – Darstellung und Bedienung der Dungeonkarte
 - `src/tile-info.js` – Kartensymbole und Feldinfos
-- `src/dice.js` – Würfelsimulation und interaktives Punktdiagramm
 - `src/skill-dialog.js` – Fähigkeitserklärungen
 - `src/sim-worker.js` – Simulation im Hintergrund
 - `src/manual.component.ts` und `src/manual.component.html` – Spielanleitung

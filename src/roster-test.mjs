@@ -1,6 +1,6 @@
 import {HEROES,SKILLS,RANDOM_HERO,MONSTERS,createGame,step,moves,botAction,combatBonus,monsterLoot,monsterCards,createSimulationJob} from './engine.js';
 import assert from 'node:assert/strict';
-assert.equal(HEROES.length,11); assert.equal(SKILLS.length,22); assert.equal(MONSTERS.length,8);
+assert.equal(HEROES.length,11); assert.equal(SKILLS.length,22); assert.equal(MONSTERS.length,11);
 for(const h of HEROES) {assert.equal(h.skills.length,2); for(const s of h.skills) assert.ok(SKILLS.find(k=>k.id===s));}
 for(const m of MONSTERS)assert.ok(monsterCards(4).some(c=>c.difficulty===m.difficulty));
 {
@@ -71,6 +71,8 @@ assert.equal(p.pos,'0,0');
 assert.equal(p.respawn,true);
 assert.equal(p.runes,2);
 assert.ok(step(g,'end',lose));
+assert.equal(p.hp,0);
+assert.ok(step(g,'respawn:0,0',lose));
 assert.equal(p.hp,5);
 assert.equal(p.pos,'0,0');
 {
@@ -140,6 +142,7 @@ assert.ok(step(g,'reroll',lose));
 assert.equal(g.event.combat.sum,6);
 assert.equal(g.event.combat.win,false);
 assert.ok(step(g,'end',win));
+assert.ok(step(g,'respawn:0,0',win));
 assert.ok(step(g,'1,0',win));
 assert.ok(step(g,'resolve',win));
 assert.equal(g.pending.kind,'reroll');
@@ -204,15 +207,18 @@ assert.equal(monsterLoot({difficulty:7},4).kind,'key');assert.equal(monsterLoot(
  assert.ok(step(game,'1,0',lose));
  assert.ok(step(game,'place',lose));
  assert.equal(game.pending.kind,'roomChoice');
- assert.deepEqual(game.pending.cards,[dragon,rune]);
+ const choices=game.pending.cards;
+ assert.equal(new Set(choices).size,2);
+ const choice=choices.indexOf(rune);
+ assert.ok(choice>=0);
  assert.equal(oracle.energy,3);
  assert.equal(game.rooms,0);
- assert.equal(botAction(game,lose),1);
+ assert.equal(botAction(game,lose),choices.includes(dragon)?choice:0);
  assert.equal(step(game,2,lose),false);
  assert.equal(step(game,'stoneRest',lose),false);
  assert.deepEqual(game.roomPool,[dragon,rune,potion]);
- assert.ok(step(game,1,win));
- assert.deepEqual(game.roomPool,[potion,dragon]);
+ assert.ok(step(game,choice,win));
+ assert.deepEqual(game.roomPool,[dragon,potion]);
  assert.equal(game.bossPlaced,false);
  assert.equal(game.rooms,1);
  assert.equal(oracle.runes,1);
@@ -283,7 +289,8 @@ assert.equal(monsterLoot({difficulty:7},4).kind,'key');assert.equal(monsterLoot(
  assert.equal(botAction(game,win),'combatPotion');
  assert.ok(step(game,'combatPotion',win));
  assert.equal(game.over,true);
- assert.equal(oracle.hp,4);
+ assert.equal(oracle.experience,15);
+ assert.equal(oracle.hp,5);
 }
 {
  const game=mk('garron'),fighter=path(game,{item:'monster',difficulty:9});
@@ -297,4 +304,4 @@ assert.equal(monsterLoot({difficulty:7},4).kind,'key');assert.equal(monsterLoot(
  assert.ok(step(game,'rune',rollFour));
 }
 const job=createSimulationJob(30,4,2026,'balanced');let result=job.snapshot();for(let i=0;i<20&&!result.done;i++)result=job.tick(1000);assert.equal(result.heroes.length,11);assert.ok(result.finished>0);assert.ok(Math.abs(result.heroes.reduce((a,b)=>a+b.wins,0)-result.finished)<1e-8);
-console.log('11 fixed heroes, 22 skills, 8 monsters, new abilities and dragon victory checked;',result.finished,'simulation finishes,',result.unfinished,'still running');
+console.log('11 fixed heroes, 22 skills, 11 monsters, new abilities and dragon victory checked;',result.finished,'simulation finishes,',result.unfinished,'still running');

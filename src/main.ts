@@ -8,7 +8,7 @@ import { Manual } from './manual.component';
 
 const expeditionRoutes: UrlMatcher = segments => {
   if (!segments.length) return { consumed: segments };
-  if (segments.length === 1 && ['simulation', 'wuerfel'].includes(segments[0].path)) {
+  if (segments.length === 1 && segments[0].path === 'simulation') {
     return { consumed: segments };
   }
   return null;

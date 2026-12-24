@@ -3,7 +3,6 @@
   <nav class="game-nav">
     <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">⚔ Basisspiel</a>
     <a class="nav-link" routerLink="/simulation" routerLinkActive="active">▥ Simulation</a>
-    <a class="nav-link" routerLink="/wuerfel" routerLinkActive="active">⚄ Würfel</a>
     <a class="nav-link" routerLink="/anleitung" target="_blank" rel="noopener">☷ Anleitung</a>
   </nav>
 </header>
@@ -13,7 +12,6 @@
     <div id="game" [hidden]="!inProgress()"></div>
   </section>
   <balancing-simulation [hidden]="page() !== 'sim'" />
-  <dice-simulation [hidden]="page() !== 'dice'" [active]="page() === 'dice'" />
 </main>
 <footer>
   Dungeon-Labor · Eigenständiges Spiel · Lokaler Mehrspieler · Regelstand 26

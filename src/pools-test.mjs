@@ -5,24 +5,25 @@ let g=mk(),p=g.players[0];
 for(const count of PLAYER_COUNTS){
  const slots=HEROES.slice(0,count).map((h,i)=>({hero:h.id,bot:i!==0}));
  const game=createGame(slots,42);
- const rooms=37+5*count;
+ const rooms=43+7*count;
  assert.equal(game.roomTotal,rooms);
  assert.equal(game.tileTotal,rooms+47);
  assert.equal(game.roomPool.length,rooms);
  assert.equal(game.tilePool.length,rooms+47);
- assert.equal(dragonChance(game),1/rooms);
+ assert.ok(dragonChance(game)>0&&dragonChance(game)<1/rooms);
  for(const m of MONSTERS)assert.equal(game.roomPool.filter(x=>x.monsterId===m.id).length,MONSTER_COPIES(m));
  for(const [type,n] of Object.entries({room:rooms,fountain:8,portal:8,straight:5,corner:10,tee:8,cross:5,star:2,hex:1})){
   assert.equal(game.tilePool.filter(x=>x===type).length,n);
  }
- for(const [item,n] of Object.entries({boss:1,monster:28,chest:8,potion:3*count,rune:2*count})){
+ for(const [item,n] of Object.entries({boss:1,monster:34,chest:8,potion:3*count,rune:2*count,scroll:2*count})){
   assert.equal(game.roomPool.filter(x=>x.item===item).length,n);
  }
  assert.ok(game.players.every(p=>objectCount(p)===0));
 }
 const put=(g,pos,type)=>{g.map[pos]={type,doors:[1,4],drawn:true,item:'empty'}};
-g.tilePool=['room','room','portal','portal'];g.roomPool=[{item:'potion',difficulty:0},{item:'rune',difficulty:0},{item:'boss',difficulty:15}];
-assert.ok(step(g,'1,0',r));assert.ok(step(g,'place',r));assert.equal(g.roomPool.length,2);assert.equal(p.potions,1);assert.equal(g.turn,1);assert.equal(dragonChance(g),1/2);assert.ok(step(g,'end',r));
+g.tilePool=['room','room','portal','portal'];g.roomPool=[{item:'potion',difficulty:0}];
+assert.ok(step(g,'1,0',r));assert.ok(step(g,'place',r));assert.equal(g.roomPool.length,0);assert.equal(p.potions,1);assert.equal(g.turn,1);assert.ok(step(g,'end',r));
+g.roomPool=[{item:'rune',difficulty:0}];
 p.hp=3;let energy=p.energy;assert.ok(step(g,'drink',r));assert.equal(p.hp,4);assert.equal(p.potions,0);assert.equal(p.energy,energy);assert.equal(g.turn,0);
 put(g,'2,0','room');g.map['2,0'].drawn=false;g.map['1,0'].doors=[1,4];assert.ok(step(g,'2,0',r));assert.equal(p.runes,1);assert.equal(g.turn,1);
 g=mk();p=g.players[0];p.runes=3;put(g,'1,0','room');g.map['1,0'].item='boss';g.map['1,0'].difficulty=15;g.bossPlaced=true;

@@ -1,5 +1,5 @@
-import {DRAGON, ITEMS, TYPES, WEAPONS, MAX_HP, MAX_OBJECTS, monster, monsterLoot,
-  combatTarget, runePower, canOpenChest, bestGroundWeapon, objectCount, has, moves} from './engine.js';
+import {DRAGON, ITEMS, TYPES, WEAPONS, maxHealth, inventoryLimit, monster, monsterLoot,
+  combatTarget, runePower, canOpenChest, bestGroundWeapon, isInventoryItem, objectCount, has, moves} from './engine.js';
 
 export const directionLabels = ['Nordost', 'Ost', 'Südost', 'Südwest', 'West', 'Nordwest'];
 
@@ -31,7 +31,7 @@ export function tileDetails(game, pos) {
     const boss = tile.item === 'boss';
     description = boss
       ? 'Ein Sieg beendet die Expedition. Der höchste Truhenwert entscheidet, wer gewinnt.'
-      : 'Beim Betreten beginnt ein Kampf mit zwei Würfeln. Danach endet der Zug.';
+      : 'Beim Betreten beginnt ein Kampf mit Würfeln. Danach endet der Zug.';
     facts.push(['Kampfwert', tile.difficulty]);
     if (!game.over) facts.push(['Sieg für ' + player.name, 'ab ' + combatTarget(player, tile.difficulty) + ' inkl. Boni']);
     if (boss) facts.push(['Belohnung', 'Rubintruhe (+1,5)']);
@@ -49,11 +49,14 @@ export function tileDetails(game, pos) {
       }
     }
     facts.push(['Truhenwert', has(player,'treasure') ? '2 mit Schatzgespür' : '1'], ['Schlüssel von ' + player.name, player.keys]);
-  } else if (tile.item === 'potion' || tile.item === 'rune') {
-    description = (tile.item === 'potion'
-      ? 'Ein Heiltrank stellt im eigenen Zug einen Lebenspunkt wieder her.'
-      : 'Eine Rune erhöht das Kampfergebnis nach dem Wurf um ' + runePower(player) + '.') + ' Die Aufnahme beendet den Zug.';
-    facts.push(['Freie Plätze bei ' + player.name, MAX_OBJECTS - objectCount(player)]);
+  } else if (isInventoryItem(tile.item)) {
+    const descriptions = {
+      potion: 'Ein Heiltrank stellt im eigenen Zug einen Lebenspunkt wieder her.',
+      rune: 'Eine Rune erhöht das Kampfergebnis nach dem Wurf um ' + runePower(player) + '.',
+      scroll: 'Die Schriftrolle teleportiert dich einmalig ohne Ausdauerkosten zum Feld eines anderen Helden.',
+    };
+    description = descriptions[tile.item] + ' Die Aufnahme beendet den Zug.';
+    facts.push(['Freie Plätze bei ' + player.name, inventoryLimit(player) - objectCount(player)]);
   } else if (tile.groundWeapons?.length) {
     description = 'Jede Waffe erhöht den Kampfwurf. Du kannst zwei tragen. Nimmst du eine bessere Waffe auf, endet dein Zug.';
     const best = bestGroundWeapon(player, tile);
@@ -65,7 +68,7 @@ export function tileDetails(game, pos) {
     facts.push(['Reiseziele', targets.join(', ') || 'Noch kein weiteres Portal entdeckt']);
   } else if (tile.type === 'fountain') {
     art = 'fountain';
-    description = 'Heile dich freiwillig auf ' + MAX_HP + ' Lebenspunkte und beende deinen Zug oder ziehe weiter.';
+    description = 'Heile dich freiwillig auf ' + maxHealth(player) + ' Lebenspunkte und beende deinen Zug oder ziehe weiter.';
   } else if (tile.type === 'camp') {
     description = 'Hier beginnt die Expedition. Wer ohnmächtig wird, kehrt ins Lager zurück.';
   } else if (tile.type === 'room') {

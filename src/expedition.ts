@@ -6,12 +6,11 @@ import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { mountBoard } from './board.js';
 import { ExpeditionSetup, type Slot } from './setup';
 import { BalancingSimulation } from './simulation';
-import { DiceSimulation } from './dice.component';
 import { Installation } from './installation';
 
 @Component({
   selector: 'expedition-view',
-  imports: [RouterLink, RouterLinkActive, ExpeditionSetup, BalancingSimulation, DiceSimulation],
+  imports: [RouterLink, RouterLinkActive, ExpeditionSetup, BalancingSimulation],
   templateUrl: './expedition.html',
 })
 export class Expedition {
@@ -21,7 +20,7 @@ export class Expedition {
   private readonly segments = toSignal(this.route.url, { requireSync: true });
   protected readonly page = computed(() => {
     const path = this.segments()[0]?.path;
-    return path === 'simulation' ? 'sim' : path === 'wuerfel' ? 'dice' : 'play';
+    return path === 'simulation' ? 'sim' : 'play';
   });
   protected readonly inProgress = signal(false);
   protected readonly installation = inject(Installation);
