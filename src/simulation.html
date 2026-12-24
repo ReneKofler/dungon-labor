@@ -13,15 +13,16 @@
         </select>
       </label>
       <label>Spieler pro Partie
-        <select id="simCount" #countInput>
+        <select id="simCount" #countInput [disabled]="comparison()">
           @for (n of counts; track n) { <option [value]="n" [selected]="n === 4">{{n}}</option> }
         </select>
       </label>
       <label>Bot-Strategie
-        <select id="strategy" #strategyInput>
-          @for (key of strategyKeys; track key) { <option [value]="key">{{strategies[key]}}</option> }
+        <select id="strategy" #strategyInput (change)="comparison.set(strategyInput.value === 'comparison')">
+          @for (key of strategyKeys; track key) { <option [value]="key" [selected]="key === 'random'">{{strategies[key]}}</option> }
         </select>
       </label>
+      @if (comparison()) { <p class="muted">Vier Bots pro Partie, einer pro Strategie.</p> }
       <label>Zufalls-Seed <input id="seed" #seedInput type="number" value="2026" min="0"></label>
       <p class="muted">Helden und Sitzreihenfolge werden zufällig ausgewählt. Nur Partien mit Drachensieg zählen.</p>
       <div class="actionbar">
@@ -41,7 +42,7 @@
         </div>
         <p class="muted">{{count(stats.unfinished)}} noch nicht abgeschlossen. Geteilte Siege zählen anteilig.</p>
         <div class="stat-tabs">
-          @for (group of groups; track group.id) {
+          @for (group of groups(); track group.id) {
             <button type="button" [class.active]="selected().id === group.id" (click)="selected.set(group)">{{group.label}}</button>
           }
         </div>
@@ -67,6 +68,8 @@
                         </button>
                       }
                     </span>
+                  } @else if (selected().id === 'strategies') {
+                    <strong>{{strategyName(row.id)}}</strong>
                   } @else {
                     @for (id of row.id.split('+'); track id) {
                       <button type="button" class="skill-chip skill-info" [attr.data-skill-info]="id" aria-haspopup="dialog">
@@ -78,7 +81,7 @@
                 <strong [style.color]="color">{{row.games ? decimal(row.rate) + ' %' : '–'}}</strong>
               </div>
               <div class="bar"><div class="fill" [style.background]="color" [style.width.%]="row.rate"></div><div class="benchmark" [style.left.%]="baseline()"></div></div>
-              <div class="muted">{{count(row.games)}} Teilnahmen · Ø {{decimal(row.avg)}} Truhenwert · {{row.games ? (delta >= 0 ? '+' : '') + decimal(delta) + ' Prozentpunkte' : 'Keine Daten'}}</div>
+              <div class="muted">{{count(row.games)}} Teilnahmen · @if (selected().id === 'strategies') { {{decimal(row.wins)}} anteilige Siege · } Ø {{decimal(row.avg)}} Truhenwert · {{row.games ? (delta >= 0 ? '+' : '') + decimal(delta) + ' Prozentpunkte' : 'Keine Daten'}}</div>
             </div>
           }
         </div>

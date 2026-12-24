@@ -45,6 +45,15 @@
             <option value="0" [selected]="!slot.bot">Mensch</option><option value="1" [selected]="slot.bot">Bot</option>
           </select>
         </label>
+        @if (slot.bot) {
+          <label class="setup-bot-strategy"><span>Bot-Strategie</span>
+            <select #botStrategy [attr.aria-label]="'Bot-Strategie für Platz ' + (index + 1)" (change)="updateSlot(index, {strategy: botStrategy.value})">
+              @for (strategy of strategies; track strategy[0]) {
+                <option [value]="strategy[0]" [selected]="strategy[0] === slot.strategy">{{strategy[1]}}</option>
+              }
+            </select>
+          </label>
+        }
       </div>
     }
   </div>

@@ -100,6 +100,7 @@ function takeRoom(g,card){
  return card;
 }
 export const PLAYER_COUNTS=[2,3,4,5,6];
+export const BOT_STRATEGIES={balanced:'Ausgewogen',careful:'Vorsichtig',bold:'Mutig',random:'Zufällig'};
 export function lootCounts(count){
  if(!PLAYER_COUNTS.includes(count))throw Error('2 bis 6 Spieler erforderlich.');
  const axes=2*count,remaining=REWARD_MONSTER_COUNT-CHESTS-axes;
@@ -501,9 +502,9 @@ function applyStep(g,action,r){
   if(!respawnDestinations(g).includes(spawn))return false;
   p.pos=spawn;
   p.hp=maxHealth(p);
-  p.energy=p.maxEnergy;
   p.respawn=false;
-  log(g,p.name+' erwacht '+(spawn==='0,0'?'im Startlager':'am Heilbrunnen')+' mit '+p.hp+' Lebenspunkten.');
+  log(g,p.name+' erwacht '+(spawn==='0,0'?'im Startlager':'am Heilbrunnen')+' mit '+p.hp+' Lebenspunkten und beendet den Zug.');
+  advance(g);
   return true;
  }
  if(g.pending?.kind==='placement'){
@@ -698,7 +699,7 @@ export function dragonRoute(g,p){
  return null;
 }
 // Search known connections to find the nearest rewarding destination or unexplored exit.
-export function botAction(g,r,strategy='balanced'){
+export function botAction(g,r,strategy=g.players[g.turn].strategy??'balanced'){
  if(g.players[g.turn].respawn)return respawnAction('0,0');
  if(g.pending?.kind==='placement')return 'place';
  let p=g.players[g.turn];const itemBonus=combatItemBonus(p);
@@ -757,20 +758,40 @@ export function botAction(g,r,strategy='balanced'){
 // The simulator uses the exact same step() and victory condition as the live game.
 // Cooperative time-slicing schedules long games again instead of ending or excluding them.
 export function createSimulationJob(n,count,seed,strategy){
- let r=rng(seed),stats={},pairs={},heroes={},finished=0,started=0,rounds=0,active=[];
+ const compare=strategy==='comparison',strategyIds=Object.keys(BOT_STRATEGIES);
+ if(compare)count=strategyIds.length;
+ let r=rng(seed),stats={},pairs={},heroes={},strategies={},finished=0,started=0,rounds=0,active=[];
+ if(compare)for(const id of strategyIds)strategies[id]={id,games:0,wins:0,score:0};
  for(let s of SKILLS)stats[s.id]={id:s.id,games:0,wins:0,score:0};
  for(let h of HEROES){let id=[...h.skills].sort().join('+');pairs[id]={id,games:0,wins:0,score:0}}
  for(let h of HEROES)heroes[h.id]={id:h.id,games:0,wins:0,score:0}
- function newGame(){let seed2=Math.floor(r()*4294967296),rr=rng(seed2^0xBA42),slots=fixedSlots(shuffle(HEROES,r).slice(0,count).map(h=>({hero:h.id,name:h.name,bot:true})));started++;return {g:createGame(slots,seed2),rr}}
- function record(g){if(!g.over||g.endReason!=='dragon')throw Error('Eine Partie wurde ohne Drachensieg beendet.');finished++;rounds+=g.round;let max=Math.max(...g.players.map(p=>p.score)),ties=g.players.filter(p=>p.score===max).length;for(let p of g.players){let w=p.score===max?1/ties:0;for(let s of [...p.skills.map(x=>stats[x]),pairs[[...p.skills].sort().join('+')],heroes[p.hero]]){s.games++;s.wins+=w;s.score+=p.score}}}
+ function newGame(){
+  const seed2=Math.floor(r()*4294967296),rr=rng(seed2^0xBA42);
+  const lineup=shuffle(HEROES,r).slice(0,count);
+  const assigned=compare?shuffle(strategyIds,r):Array(count).fill(strategy);
+  const slots=lineup.map((h,index)=>({hero:h.id,bot:true,strategy:assigned[index]}));
+  started++;
+  return {g:createGame(slots,seed2),rr};
+ }
+ function record(g){
+  if(!g.over||g.endReason!=='dragon')throw Error('Eine Partie wurde ohne Drachensieg beendet.');
+  finished++;rounds+=g.round;
+  const max=Math.max(...g.players.map(p=>p.score)),ties=g.players.filter(p=>p.score===max).length;
+  for(const p of g.players){
+   const w=p.score===max?1/ties:0;
+   const entries=[...p.skills.map(id=>stats[id]),pairs[[...p.skills].sort().join('+')],heroes[p.hero]];
+   if(compare)entries.push(strategies[p.strategy]);
+   for(const s of entries){s.games++;s.wins+=w;s.score+=p.score}
+  }
+ }
  const format=o=>Object.values(o).map(s=>({...s,rate:s.games?s.wins/s.games*100:0,avg:s.games?s.score/s.games:0})).sort((a,b)=>b.rate-a.rate);
- const snapshot=()=>({skills:format(stats),pairs:format(pairs),heroes:format(heroes),finished,started,active:active.length,unfinished:n-finished,avgRounds:finished?rounds/finished:0,done:finished===n});
+ const snapshot=()=>({skills:format(stats),pairs:format(pairs),heroes:format(heroes),strategies:format(strategies),finished,started,active:active.length,unfinished:n-finished,avgRounds:finished?rounds/finished:0,done:finished===n});
  function tick(budget=2000){
   while(budget>0&&finished<n){
    // Start new independent games while retaining slower matches for another turn.
    let match=(started<n&&active.length<32)?newGame():active.shift();
    if(!match)break;let slice=Math.min(250,budget),used=0;
-   while(!match.g.over&&used<slice){if(!step(match.g,botAction(match.g,match.rr,strategy),match.rr))throw Error('Ungültiger Bot-Zug');used++}
+   while(!match.g.over&&used<slice){if(!step(match.g,botAction(match.g,match.rr),match.rr))throw Error('Ungültiger Bot-Zug');used++}
    budget-=used;
    if(match.g.over)record(match.g);else active.push(match);
   }

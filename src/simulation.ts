@@ -1,9 +1,9 @@
 import { Component, computed, DestroyRef, ElementRef, inject, signal, afterNextRender } from '@angular/core';
-import { HEROES, PLAYER_COUNTS, skill } from './engine.js';
+import { BOT_STRATEGIES, HEROES, PLAYER_COUNTS, skill } from './engine.js';
 import { mountSkillDialog } from './skill-dialog.js';
 
-type Group = 'heroes' | 'pairs' | 'skills';
-type Strategy = 'balanced' | 'careful' | 'bold' | 'random';
+type Group = 'heroes' | 'pairs' | 'skills' | 'strategies';
+type Strategy = keyof typeof BOT_STRATEGIES | 'comparison';
 interface Trial {
   n: number;
   count: number;
@@ -20,6 +20,7 @@ const groups = [
   { id: 'pairs', label: 'Feste Kombinationen', hint: 'Jeder Held hat eine feste Kombination aus zwei Fähigkeiten.' },
   { id: 'skills', label: 'Fähigkeiten', hint: 'Die Fähigkeiten eines Helden werden gemeinsam eingesetzt. Beide haben daher dieselbe Gewinnquote.' },
 ] as const;
+const strategyGroup = { id: 'strategies', label: 'Bot-Strategien', hint: 'Jede Partie enthält je einen Bot pro Strategie. Helden und Sitzplätze werden zufällig zugeteilt.' } as const;
 
 @Component({
   selector: 'balancing-simulation',
@@ -27,18 +28,19 @@ const groups = [
 })
 export class BalancingSimulation {
   protected readonly strategies: Record<Strategy, string> = {
-    balanced: 'Ausgewogen', careful: 'Vorsichtig', bold: 'Mutig', random: 'Zufällig',
+    ...BOT_STRATEGIES, comparison: 'Alle vier im direkten Vergleich',
   };
   protected readonly strategyKeys = Object.keys(this.strategies) as Strategy[];
   protected readonly counts = PLAYER_COUNTS;
   protected readonly runs = [100, 1000, 5000, 10000, 100000];
-  protected readonly groups = groups;
-  protected readonly selected = signal<(typeof groups)[number]>(groups[0]);
+  protected readonly comparison = signal(false);
+  protected readonly groups = computed(() => this.trial().strategy === 'comparison' ? [strategyGroup] : groups);
+  protected readonly selected = signal<(typeof groups)[number] | typeof strategyGroup>(groups[0]);
   protected readonly active = signal(false);
   protected readonly status = signal('');
   protected readonly progress = signal(0);
   protected readonly result = signal<Result | null>(null);
-  protected readonly trial = signal<Trial>({ n: 1000, count: 4, seed: 2026, strategy: 'balanced' });
+  protected readonly trial = signal<Trial>({ n: 1000, count: 4, seed: 2026, strategy: 'random' });
   protected readonly baseline = computed(() => 100 / this.trial().count);
   protected readonly rows = computed(() => this.result()?.[this.selected().id] ?? []);
   private worker?: Worker;
@@ -59,12 +61,12 @@ export class BalancingSimulation {
     }
 
     this.worker?.terminate();
-    const trial = { n, count, seed, strategy: strategy as Strategy };
+    const trial = { n, count: strategy === 'comparison' ? Object.keys(BOT_STRATEGIES).length : count, seed, strategy: strategy as Strategy };
     this.trial.set(trial);
     this.latest = null;
     this.result.set(null);
     this.progress.set(0);
-    this.selected.set(groups[0]);
+    this.selected.set(strategy === 'comparison' ? strategyGroup : groups[0]);
     this.lastRender = 0;
     this.active.set(true);
     this.status.set('Partien werden simuliert…');
@@ -116,8 +118,9 @@ export class BalancingSimulation {
     if (!result) return;
     const { n, count, seed, strategy } = this.trial();
     const heading = 'Gruppe;Name;Teilnahmen;Anteilige Siege;Gewinnquote (%);Durchschnittspunkte;Abweichung (PP);Partien;Gewertet;Nicht beendet;Spieler;Seed;Strategie';
-    const rows = groups.flatMap(({ id: group }) => result[group].map(row => {
-      const name = group === 'heroes' ? this.findHero(row.id)?.name ?? row.id : row.id.split('+').map(id => this.skill(id).name).join(' + ');
+    const rows = this.groups().flatMap(({ id: group }) => result[group].map(row => {
+      const name = group === 'strategies' ? this.strategies[row.id as Strategy] :
+        group === 'heroes' ? this.findHero(row.id)?.name ?? row.id : row.id.split('+').map(id => this.skill(id).name).join(' + ');
       return [group, name, row.games, this.decimal(row.wins), this.decimal(row.rate), this.decimal(row.avg),
         this.decimal(row.rate - this.baseline()), n, result.finished, result.unfinished, count, seed, strategy].join(';');
     }));
@@ -128,4 +131,6 @@ export class BalancingSimulation {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
+
+  protected strategyName = (id: string) => this.strategies[id as Strategy] ?? id;
 }

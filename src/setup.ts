@@ -1,10 +1,11 @@
 import { Component, computed, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HEROES, PLAYER_COUNTS, RANDOM_HERO, lootCounts, roomCounts, skill } from './engine.js';
+import { BOT_STRATEGIES, HEROES, PLAYER_COUNTS, RANDOM_HERO, lootCounts, roomCounts, skill } from './engine.js';
 
 export interface Slot {
   hero: string;
   bot: boolean;
+  strategy: string;
 }
 
 @Component({
@@ -17,9 +18,10 @@ export class ExpeditionSetup {
   readonly start = output<Slot[]>();
   protected readonly counts = PLAYER_COUNTS;
   protected readonly heroes = HEROES;
+  protected readonly strategies = Object.entries(BOT_STRATEGIES);
   protected readonly randomHero = RANDOM_HERO;
   protected readonly slots = signal<Slot[]>(Array.from({ length: 4 }, (_, index) => ({
-    hero: RANDOM_HERO, bot: index !== 0,
+    hero: RANDOM_HERO, bot: index !== 0, strategy: 'random',
   })));
   protected readonly roster = computed(() => this.slots().map(slot => ({
     ...slot,
@@ -48,7 +50,7 @@ export class ExpeditionSetup {
 
   protected setCount(count: number) {
     const current = this.slots().slice(0, count);
-    const added = Array.from({ length: count - current.length }, () => ({ hero: RANDOM_HERO, bot: true }));
+    const added = Array.from({ length: count - current.length }, () => ({ hero: RANDOM_HERO, bot: true, strategy: 'random' }));
     this.slots.set([...current, ...added]);
   }
 

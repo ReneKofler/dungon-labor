@@ -45,7 +45,7 @@ Bei erreichbaren Zielen kannst du im Dialog einen Zug auslösen. Für einen dire
 
 Nach dem Drachensieg bleibt der Dialog mit dem letzten Kampfwurf und der Endwertung offen. **Zum Spielfeld** oder die Esc-Taste schließt ihn. Mit **Spielende** lässt er sich erneut öffnen. Die Rubintruhe zählt 1,5 zum Truhenwert. Bei gleichem Höchstwert teilen sich die Helden den Sieg.
 
-Wer gegen den Drachen unter dessen Kampfwert würfelt, wird sofort ohnmächtig. Zu Beginn seines nächsten Zugs wählt der Held das Startlager oder einen entdeckten Heilbrunnen und zieht mit vollen Lebenspunkten weiter. Bei Gleichstand bleibt der Held bei Bewusstsein.
+Wer gegen den Drachen unter dessen Kampfwert würfelt, wird sofort ohnmächtig. Zu Beginn seines nächsten Zugs wählt der Held das Startlager oder einen entdeckten Heilbrunnen und erwacht dort mit vollen Lebenspunkten. Das verbraucht alle Ausdauer und beendet den Zug. Bei Gleichstand bleibt der Held bei Bewusstsein.
 
 ## Illustrationen
 

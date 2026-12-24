@@ -73,6 +73,8 @@ assert.equal(p.runes,2);
 assert.ok(step(g,'end',lose));
 assert.equal(p.hp,0);
 assert.ok(step(g,'respawn:0,0',lose));
+assert.equal(p.energy,0);
+assert.equal(g.turn,1);
 assert.equal(p.hp,5);
 assert.equal(p.pos,'0,0');
 {
@@ -143,6 +145,7 @@ assert.equal(g.event.combat.sum,6);
 assert.equal(g.event.combat.win,false);
 assert.ok(step(g,'end',win));
 assert.ok(step(g,'respawn:0,0',win));
+assert.ok(step(g,'end',win));
 assert.ok(step(g,'1,0',win));
 assert.ok(step(g,'resolve',win));
 assert.equal(g.pending.kind,'reroll');

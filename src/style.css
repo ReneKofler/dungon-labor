@@ -588,6 +588,7 @@ footer .install-app{display:inline-block;margin-left:10px;padding:5px 12px;font-
  #setup .legendary-slot{padding:4px}
  #setup .hero-art{margin-bottom:4px}
  #setup .hero-art-label,#setup .slot label span{display:none}
+ #setup .slot .setup-bot-strategy span{display:inline}
  #setup .setup-skills{gap:3px}
  #setup .setup-skills button{min-width:0;flex:1;min-height:34px;padding:2px;font-size:16px}
  #setup .slot select{font-size:clamp(12px,3.5vw,14px);padding:5px 1px;min-height:34px}

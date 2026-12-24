@@ -52,9 +52,12 @@ function attack(g,a,b){assert.ok(step(g,'1,0',()=>.99));assert.ok(step(g,'resolv
  assert.equal(p.pos,well);
  assert.equal(p.respawn,false);
  assert.equal(p.hp,6);
- assert.equal(p.energy,p.maxEnergy);
- assert.equal(g.turn,0);
+ assert.equal(p.energy,0);
+ assert.equal(g.turn,1);
  assert.equal(g.pending,null);
+ assert.ok(step(g,'end',()=>.99));
+ assert.equal(g.turn,0);
+ assert.equal(p.energy,p.maxEnergy);
 }
 {
  const h=HEROES.find(h=>h.skills.includes('tiebreak'));assert.ok(h);
